@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanner Kripto Ajaib</title>
+<meta name="theme-color" content="#4fb3e8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fb,#0b1726);--card:light-dark(#fff,#11233a);--ink:light-dark(#10223a,#e8f1f8);--mute:light-dark(#5a6b80,#93a7bd);--line:light-dark(#dde6ee,#1f3550);--sky:#4fb3e8;--or:#ff7a1a;--up:#13a36b;--dn:#e0453a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Outfit,system-ui,sans-serif}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sky);color:#10223a;padding:18px 16px 16px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:30px;line-height:1.05;margin:0 0 4px}
+.sub{font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#7a8a99;display:inline-block}
+.dot.on{background:#0f8a55;box-shadow:0 0 0 3px #ffffff80}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.fig{background:#ffffff59;border-radius:12px;padding:8px 10px}
+.fig b{display:block;font:700 26px/1.1 Outfit,sans-serif}
+.fig span{font-size:12px}
+.fig.hot b{color:#c24f00}
+</style>
+<header><div class="wrap">
+  <h1>Scanner Kripto Ajaib</h1>
+  <div class="sub"><span class="dot" id="dot"></span><span id="conn">Menyiapkan…</span><span>·</span><span id="upd">belum scan</span></div>
+  <div class="figs">
+    <div class="fig hot"><b id="nBuy">–</b><span>Sinyal BUY</span></div>
+    <div class="fig"><b id="nWatch">–</b><span>Pantau</span></div>
+    <div class="fig"><b id="nAll">–</b><span>Koin dipindai</span></div>
+  </div>
+</div></header>
+
+<style>
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+select,input{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px}
+.go{min-height:44px;border:0;border-radius:10px;background:var(--or);color:#fff;font-weight:600;padding:0 18px;cursor:pointer}
+.go:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.prog{height:4px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--or);transition:width .2s}
+</style>
+<div class="ctl"><div class="wrap">
+  <div class="row">
+    <div class="seg" id="tf"><button data-v="1h">1J</button><button data-v="4h" class="on">4J</button><button data-v="1d">1H</button></div>
+    <select id="flt" aria-label="Filter"><option value="act">BUY + Pantau</option><option value="buy">BUY saja</option><option value="all">Semua</option></select>
+    <button class="go" id="scan">Scan</button>
+  </div>
+  <div class="prog"><i id="bar"></i></div>
+</div></div>
+
+<style>
+main{padding:14px 16px 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.top h2{margin:0;font-size:22px}
+.pill{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.BUY{background:var(--or);color:#fff}.WATCH{background:var(--sky);color:#10223a}.NONE{background:var(--line);color:var(--mute)}
+.px{font:700 24px/1.2 Outfit,sans-serif;margin-top:4px;transition:color .3s}
+.px.u{color:var(--up)}.px.d{color:var(--dn)}
+.st{font-size:13px;font-weight:600;margin:2px 0 8px}
+.st.ok{color:var(--up)}.st.bad{color:var(--dn)}.st.mid{color:var(--mute)}
+.sc{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px}
+.sc i{display:block;height:100%;background:var(--or)}
+.lv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.lv div{background:var(--bg);border-radius:10px;padding:7px 9px}
+.lv small{display:block;color:var(--mute);font-size:12px}
+.lv b{font-family:Outfit,sans-serif;font-size:16px;overflow-wrap:anywhere}
+.lv em{font-style:normal;font-size:12px;color:var(--mute)}
+.wr{font-size:13px;margin-top:10px}
+.why{font-size:13px;color:var(--mute);margin-top:4px}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+.warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:22px;padding-top:12px}
+details{margin-top:14px;font-size:14px}
+details textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px;font-size:16px}
+</style>
+<main><div class="wrap">
+  <div class="grid" id="list"><div class="empty">Tekan <b>Scan</b> untuk mulai.</div></div>
+  <details>
+    <summary>Pengaturan daftar koin</summary>
+    <p>Default: diambil otomatis dari daftar pair Ajaib. Kalau gagal, pakai daftar di bawah. Pisahkan dengan koma.</p>
+    <textarea id="coins"></textarea>
+    <div class="row" style="margin-top:8px"><label>Skor min. BUY <input id="minS" type="number" value="70" min="30" max="100" style="width:80px"></label></div>
+  </details>
+  <p class="warn"><b>Bukan nasihat keuangan.</b> Tidak ada scanner dengan akurasi 99%. "Win rate" = persentase sinyal serupa di masa lalu yang kena TP1 sebelum cut loss. Hasil lampau tidak menjamin hasil ke depan. Harga dari Binance (pair USDT) sebagai acuan pasar global, jadi bisa sedikit berbeda dengan harga di aplikasi Ajaib.</p>
+</div></main>
+
+<script>
+{
+const FALLBACK="BTC,ETH,BNB,SOL,XRP,DOGE,ADA,TRX,AVAX,LINK,DOT,LTC,SHIB,UNI,ATOM,NEAR,APT,ARB,OP,SUI,PEPE,TON,FIL,INJ,POL";
+const STABLE=new Set(["USDT","USDC","BUSD","DAI","TUSD","FDUSD","IDR","IDRT","BIDR"]);
+const REST=["https://api.binance.com","https://data-api.binance.vision"];
+const WS=["wss://stream.binance.com:9443","wss://data-stream.binance.vision"];
+const $=id=>document.getElementById(id);
+let tf="4h",results=[],live={},ws=null,wsIdx=0,timer=null,scanning=false;
+
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+$("coins").value=store.get("coins")||FALLBACK;
+$("minS").value=store.get("minS")||70;
+$("flt").value=store.get("flt")||"act";
+
+/* ---------- format ---------- */
+const fmt=x=>x>=1000?x.toLocaleString("en-US",{maximumFractionDigits:2}):x>=1?x.toFixed(4):x.toPrecision(4);
+const pct=(a,b)=>((a-b)/b*100);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- indikator ---------- */
+function ema(a,n){const k=2/(n+1),o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
+function rma(a,n){const k=1/n,o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
+function indicators(k){
+  const c=k.map(x=>x.c),h=k.map(x=>x.h),l=k.map(x=>x.l),v=k.map(x=>x.v),n=c.length;
+  const e20=ema(c,20),e50=ema(c,50),e200=ema(c,200);
+  const g=[0],ls=[0];for(let i=1;i<n;i++){const d=c[i]-c[i-1];g.push(Math.max(d,0));ls.push(Math.max(-d,0))}
+  const ag=rma(g,14),al=rma(ls,14),rsi=ag.map((x,i)=>al[i]===0?100:100-100/(1+x/al[i]));
+  const e12=ema(c,12),e26=ema(c,26),m=c.map((_,i)=>e12[i]-e26[i]),sig=ema(m,9),hist=m.map((x,i)=>x-sig[i]);
+  const tr=c.map((_,i)=>i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i]),atr=rma(tr,14);
+  return k.map((x,i)=>{
+    let vs=0,hh=-Infinity,sl=Infinity;
+    if(i>=19){for(let j=i-19;j<=i;j++)vs+=v[j]}
+    if(i>=20){for(let j=i-20;j<i;j++)hh=Math.max(hh,h[j])}
+    for(let j=Math.max(0,i-9);j<=i;j++)sl=Math.min(sl,l[j]);
+    return{...x,e20:e20[i],e50:e50[i],e200:e200[i],rsi:rsi[i],hist:hist[i],atr:atr[i],vr:i>=19?v[i]/(vs/20):1,hh:i>=20?hh:Infinity,swl:sl};
+  });
+}
+function score(r,p){
+  let s=0;const w=[];
+  if(r.c>r.e200){s+=20;w.push("di atas EMA200")}
+  if(r.e20>r.e50&&r.e50>r.e200){s+=20;w.push("EMA bullish tersusun")}
+  if(r.rsi>=45&&r.rsi<=65){s+=15;w.push("RSI sehat "+r.rsi.toFixed(0))}else if(r.rsi>75){s-=15;w.push("RSI overbought "+r.rsi.toFixed(0))}
+  if(r.hist>0&&r.hist>p.hist){s+=15;w.push("momentum MACD naik")}
+  if(r.vr>=1.3){s+=15;w.push("volume "+r.vr.toFixed(1)+"x rata-rata")}
+  if(r.c>r.hh){s+=15;w.push("breakout high 20 candle")}else if(Math.abs(r.c-r.e20)<=.5*r.atr&&r.c>r.e50){s+=10;w.push("pullback ke EMA20")}
+  return[Math.max(0,Math.min(100,s)),w];
+}
+function levels(r){
+  const hi=r.c;let lo=Math.max(r.e20,r.c-.5*r.atr);if(lo>=hi)lo=r.c-.5*r.atr;
+  const en=(hi+lo)/2,sl=Math.min(en-1.5*r.atr,r.swl-.2*r.atr),rk=en-sl;
+  return{lo,hi,en,sl,tp1:en+1.5*rk,tp2:en+3*rk};
+}
+function backtest(d,min,hz=30){
+  let w=0,L=0,i=210;
+  while(i<d.length-1){
+    const[s]=score(d[i],d[i-1]);if(s<min){i++;continue}
+    const lv=levels(d[i]);let out=null,j=i+1;
+    for(;j<Math.min(i+1+hz,d.length);j++){if(d[j].l<=lv.sl){out="L";break}if(d[j].h>=lv.tp1){out="W";break}}
+    if(out==="W")w++;else if(out==="L")L++;
+    i=out?j+1:i+1;
+  }
+  return[w,L];
+}
+
+/* ---------- data ---------- */
+async function getJSON(path){
+  let err;for(const b of REST){try{const r=await fetch(b+path);if(r.status===400)return null;if(r.ok)return r.json();err=r.status}catch(e){err=e}}
+  throw err;
+}
+async function ajaibCoins(){
+  try{
+    const r=await fetch("https://api.ajaib.co.id/coin/internal/v1/public/exchange-info");
+    let d=await r.json();if(!Array.isArray(d))d=d.data||d.symbols||[];
+    const s=[...new Set(d.map(x=>String(x.base_asset||"").toUpperCase()).filter(x=>x&&!STABLE.has(x)))];
+    if(s.length)return{coins:s,src:"Ajaib"};
+  }catch(e){}
+  return{coins:$("coins").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),src:"daftar manual"};
+}
+async function analyse(coin,min){
+  const raw=await getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=${tf}&limit=500`);
+  if(!raw||raw.length<250)return null;
+  const k=raw.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
+  const d=indicators(k).slice(0,-1),r=d[d.length-1],p=d[d.length-2];
+  const[s,why]=score(r,p),lv=levels(r),[w,L]=backtest(d,min);
+  return{coin,close:r.c,score:s,why,lv,n:w+L,wr:w+L?w/(w+L)*100:null,sig:s>=min?"BUY":s>=min-15?"WATCH":"NONE"};
+}
+async function pool(items,n,fn){
+  let i=0,done=0;const out=[];
+  await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const it=items[i++];try{const r=await fn(it);if(r)out.push(r)}catch(e){}done++;$("bar").style.width=(done/items.length*100)+"%"}}));
+  return out;
+}
+
+async function scan(){
+  if(scanning)return;scanning=true;$("scan").disabled=true;$("scan").textContent="Scanning…";$("bar").style.width="0";
+  const min=+$("minS").value||70;store.set("minS",min);store.set("coins",$("coins").value);
+  const{coins,src}=await ajaibCoins();
+  const res=await pool(coins,6,c=>analyse(c,min));
+  scanning=false;$("scan").disabled=false;$("scan").textContent="Scan";
+  if(!res.length){$("list").innerHTML='<div class="empty">Tidak bisa mengambil data dari Binance. Cek koneksi internet, atau coba jaringan/VPN lain.</div>';return}
+  results=res.sort((a,b)=>b.score-a.score||(b.wr||0)-(a.wr||0));
+  $("nBuy").textContent=results.filter(r=>r.sig==="BUY").length;
+  $("nWatch").textContent=results.filter(r=>r.sig==="WATCH").length;
+  $("nAll").textContent=results.length;
+  const t=new Date();$("upd").textContent=`scan ${t.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})} · koin dari ${src}`;
+  render();connectWS();
+  clearTimeout(timer);timer=setTimeout(scan,5*60*1000); /* scan ulang tiap 5 menit */
+}
+
+/* ---------- tampilan ---------- */
+function status(r,px){
+  const v=r.lv;
+  if(px<=v.sl)return["bad","Tembus cut loss – jangan entry"];
+  if(px>=v.tp1)return["mid","Sudah lewat TP1 – terlambat, tunggu setup baru"];
+  if(px>=v.lo&&px<=v.hi)return["ok","Harga di zona entry"];
+  if(px>v.hi)return["mid",`Di atas zona entry (+${pct(px,v.hi).toFixed(1)}%), tunggu pullback`];
+  return["mid",`Di bawah zona entry (${pct(px,v.lo).toFixed(1)}%)`];
+}
+function card(r){
+  const px=live[r.coin]?.p??r.close,v=r.lv,[cls,txt]=r.sig==="NONE"?["mid","Belum ada setup"]:status(r,px);
+  const lab={BUY:"BUY",WATCH:"Pantau",NONE:"Netral"}[r.sig];
+  const wr=r.wr==null?"Belum ada sinyal historis":`Win rate historis <b>${r.wr.toFixed(0)}%</b> dari ${r.n} sinyal`;
+  return`<article class="c" id="c-${esc(r.coin)}">
+  <div class="top"><h2>${esc(r.coin)}</h2><span class="pill ${r.sig}">${lab} · skor ${r.score}</span></div>
+  <div class="px" data-px>${fmt(px)} <small style="font-size:13px;font-weight:500">USDT</small></div>
+  <div class="st ${cls}" data-st>${txt}</div>
+  <div class="sc"><i style="width:${r.score}%"></i></div>
+  <div class="lv">
+    <div><small>Entry</small><b>${fmt(v.lo)} – ${fmt(v.hi)}</b></div>
+    <div><small>Cut loss</small><b style="color:var(--dn)">${fmt(v.sl)}</b> <em>${pct(v.sl,v.en).toFixed(1)}%</em></div>
+    <div><small>TP1 (1:1,5)</small><b style="color:var(--up)">${fmt(v.tp1)}</b> <em>+${pct(v.tp1,v.en).toFixed(1)}%</em></div>
+    <div><small>TP2 (1:3)</small><b style="color:var(--up)">${fmt(v.tp2)}</b> <em>+${pct(v.tp2,v.en).toFixed(1)}%</em></div>
+  </div>
+  <div class="wr">${wr}</div>
+  <div class="why">${esc(r.why.join(", ")||"-")}</div>
+</article>`;
+}
+function shown(){const f=$("flt").value;return results.filter(r=>f==="all"||(f==="buy"?r.sig==="BUY":r.sig!=="NONE"))}
+function render(){
+  const s=shown();
+  $("list").innerHTML=s.length?s.map(card).join(""):'<div class="empty">Tidak ada koin yang lolos filter saat ini. Pilih filter "Semua" atau tunggu scan berikutnya.</div>';
+}
+function tick(coin,p){
+  const prev=live[coin]?.p;live[coin]={p};
+  const r=results.find(x=>x.coin===coin),el=document.getElementById("c-"+coin);if(!r||!el)return;
+  const pe=el.querySelector("[data-px]");pe.firstChild.textContent=fmt(p)+" ";
+  pe.className="px "+(prev==null?"":p>prev?"u":p<prev?"d":"");
+  if(r.sig!=="NONE"){const[c,t]=status(r,p),st=el.querySelector("[data-st]");st.className="st "+c;st.textContent=t}
+}
+
+/* ---------- realtime websocket ---------- */
+function connectWS(){
+  if(ws){ws.onclose=null;ws.close()}
+  const streams=results.map(r=>r.coin.toLowerCase()+"usdt@miniTicker").join("/");
+  ws=new WebSocket(`${WS[wsIdx%WS.length]}/stream?streams=${streams}`);
+  ws.onopen=()=>{$("dot").className="dot on";$("conn").textContent="Live"};
+  ws.onmessage=e=>{const d=JSON.parse(e.data).data;if(d&&d.s)tick(d.s.replace(/USDT$/,""),+d.c)};
+  ws.onclose=()=>{$("dot").className="dot";$("conn").textContent="Terputus, menyambung ulang…";wsIdx++;setTimeout(connectWS,3000)};
+}
+
+/* ---------- events ---------- */
+$("tf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  tf=b.dataset.v;[...$("tf").children].forEach(x=>x.classList.toggle("on",x===b));scan()});
+$("flt").addEventListener("change",()=>{store.set("flt",$("flt").value);render()});
+$("scan").addEventListener("click",scan);
+$("conn").textContent="Siap";
+scan();
+}
+</script>
+</body>
+</html>
