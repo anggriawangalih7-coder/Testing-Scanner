@@ -4,153 +4,224 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scanner Kripto Ajaib</title>
-<meta name="theme-color" content="#4fb3e8">
+<meta name="theme-color" content="#0a0d12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f8fb,#0b1726);--card:light-dark(#fff,#11233a);--ink:light-dark(#10223a,#e8f1f8);--mute:light-dark(#5a6b80,#93a7bd);--line:light-dark(#dde6ee,#1f3550);--sky:#4fb3e8;--or:#ff7a1a;--up:#13a36b;--dn:#e0453a}
+:root{color-scheme:dark;--bg:#0a0d12;--pn:#12171f;--pn2:#18202b;--ln:#232c38;--ink:#e6edf3;--mute:#8b98a8;--up:#16c784;--dn:#ff4d5e;--ac:#3ea6ff;--wn:#ffb020;--upbg:#16c78420;--dnbg:#ff4d5e1f}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.num{font-family:Outfit,system-ui,sans-serif}
-button,select,input{font:inherit;font-size:16px;color:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.n,.px,.lvl b,.tile b,.tp b{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{background:var(--sky);color:#10223a;padding:18px 16px 16px}
-.wrap{max-width:1240px;margin:0 auto}
-h1{font-size:30px;line-height:1.05;margin:0 0 4px}
-.sub{font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dot{width:9px;height:9px;border-radius:50%;background:#7a8a99;display:inline-block}
-.dot.on{background:#0f8a55;box-shadow:0 0 0 3px #ffffff80}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.fig{background:#ffffff59;border-radius:12px;padding:8px 10px}
-.fig b{display:block;font:700 26px/1.1 Outfit,sans-serif}
-.fig span{font-size:12px}
-.fig.hot b{color:#c24f00}
+.top{position:sticky;top:0;z-index:20;background:#0a0d12f2;backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
+.bar1{max-width:1320px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;white-space:nowrap}
+.logo i{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--ac),#7b61ff);display:grid;place-items:center;font-style:normal;font-size:14px;flex:none}
+@media(max-width:560px){#upd,#upd+span,.meta>span:nth-child(3){display:none}}
+.meta{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
+.dot{width:8px;height:8px;border-radius:50%;background:#55606e;flex:none}
+.dot.on{background:var(--up);box-shadow:0 0 0 3px #16c78433;animation:pl 2s infinite}
+@keyframes pl{50%{box-shadow:0 0 0 6px #16c78400}}
+.tape{display:flex;gap:18px;overflow-x:auto;padding:6px 14px;border-top:1px solid var(--ln);font-size:12px;scrollbar-width:none;max-width:1320px;margin:0 auto}
+.tape::-webkit-scrollbar{display:none}
+.tp{display:flex;gap:6px;white-space:nowrap;align-items:baseline;flex:none}
+.tp span{color:var(--mute);font-weight:600}
+.tp b{font-weight:500}
 </style>
-<header><div class="wrap">
-  <h1>Scanner Kripto Ajaib</h1>
-  <div class="sub"><span class="dot" id="dot"></span><span id="conn">Menyiapkan…</span><span>·</span><span id="upd">belum scan</span><span>·</span><span id="rateTxt">kurs: memuat…</span></div>
-  <div class="figs">
-    <div class="fig hot"><b id="nBuy">–</b><span>Sinyal BUY</span></div>
-    <div class="fig"><b id="nWatch">–</b><span>Pantau</span></div>
-    <div class="fig"><b id="nAll">–</b><span>Koin dipindai</span></div>
+<header class="top">
+  <div class="bar1">
+    <div class="logo"><i>◆</i>Scanner Kripto</div>
+    <div class="meta"><span class="dot" id="dot"></span><span id="conn">Siap</span><span>·</span><span id="upd">belum scan</span></div>
   </div>
-</div></header>
+  <div class="tape" id="tape"><span class="mu">Memuat harga…</span></div>
+</header>
 
 <style>
-.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer}
-.seg button.on{background:var(--ink);color:var(--bg)}
-select,input{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px}
-.go{min-height:44px;border:0;border-radius:10px;background:var(--or);color:#fff;font-weight:600;padding:0 18px;cursor:pointer}
+.wrap{max-width:1320px;margin:0 auto;padding:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.tile span{display:block;font-size:12px;color:var(--mute)}
+.tile b{display:block;font-size:26px;font-weight:600;line-height:1.2}
+.tile small{font-size:12px;color:var(--mute)}
+@media(max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile b{font-size:22px}}
+.tool{position:sticky;top:83px;z-index:15;background:var(--bg);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--mute);padding:0 12px;min-height:38px;border-radius:7px;cursor:pointer;font-size:14px;font-weight:600}
+.seg button.on{background:var(--pn2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ln)}
+select,input,textarea{min-height:44px;border:1px solid var(--ln);background:var(--pn);border-radius:10px;padding:0 10px}
+.go{min-height:44px;border:0;border-radius:10px;background:var(--ac);color:#04121f;font-weight:700;padding:0 20px;cursor:pointer;margin-left:auto}
 .go:disabled{opacity:.6}
-:focus-visible{outline:3px solid var(--or);outline-offset:2px}
-.prog{height:4px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
-.prog i{display:block;height:100%;width:0;background:var(--or);transition:width .2s}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.prog{flex-basis:100%;height:2px;background:var(--ln);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:14px;position:sticky;top:150px}
+@media(max-width:980px){.side{position:static}}
 </style>
-<div class="ctl"><div class="wrap">
-  <div class="row">
-    <div class="seg" id="tf"><button data-v="1h">1J</button><button data-v="4h" class="on">4J</button><button data-v="1d">1H</button></div>
-    <div class="seg" id="cur"><button data-v="idr">Rp</button><button data-v="usdt">USDT</button><button data-v="both">Keduanya</button></div>
-    <select id="flt" aria-label="Filter"><option value="act">BUY + Pantau</option><option value="buy">BUY saja</option><option value="all">Semua</option></select>
-    <button class="go" id="scan">Scan</button>
+<div class="wrap">
+  <div class="tiles">
+    <div class="tile"><span>Sinyal BUY</span><b class="up" id="nBuy">–</b><small>siap entry</small></div>
+    <div class="tile"><span>Pantau</span><b id="nWatch">–</b><small>dari <span id="nAll" style="display:inline">–</span> koin</small></div>
+    <div class="tile"><span>Risiko makro</span><b id="nRisk">–</b><small id="nRiskL">menghitung</small></div>
+    <div class="tile"><span>Win rate strategi</span><b id="nWr">–</b><small id="nWrL">uji historis</small></div>
   </div>
-  <div class="prog"><i id="bar"></i></div>
-</div></div>
+  <div class="tool">
+    <div class="seg" id="tf" aria-label="Timeframe"><button data-v="1h">1J</button><button data-v="4h" class="on">4J</button><button data-v="1d">1H</button></div>
+    <div class="seg" id="cur" aria-label="Mata uang"><button data-v="idr">Rp</button><button data-v="usdt">USDT</button><button data-v="both">Dua</button></div>
+    <select id="flt" aria-label="Filter"><option value="act">BUY + Pantau</option><option value="buy">BUY saja</option><option value="all">Semua koin</option></select>
+    <button class="go" id="scan">Scan</button>
+    <div class="prog"><i id="bar"></i></div>
+  </div>
 
 <style>
-main{padding:14px 16px 30px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.top h2{margin:0;font-size:22px}
-.pill{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
-.BUY{background:var(--or);color:#fff}.WATCH{background:var(--sky);color:#10223a}.NONE{background:var(--line);color:var(--mute)}
-.px{font:700 24px/1.2 Outfit,sans-serif;margin-top:4px;transition:color .3s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.c{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;position:relative;overflow:hidden}
+.c.BUY{border-color:#16c78466;box-shadow:inset 3px 0 0 var(--up)}
+.c.WATCH{box-shadow:inset 3px 0 0 var(--wn)}
+.hd{display:flex;align-items:center;gap:10px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;color:#fff}
+.nm{flex:1}
+.nm h2{margin:0;font-size:16px;line-height:1.2}
+.nm small{color:var(--mute);font-size:12px}
+.ring{position:relative;width:46px;height:46px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:600 13px "IBM Plex Mono",monospace}
+.badge{font-size:11px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.b-BUY{background:var(--upbg);color:var(--up)}.b-WATCH{background:#ffb0201f;color:var(--wn)}.b-NONE{background:var(--pn2);color:var(--mute)}
+.pr{display:flex;align-items:baseline;gap:8px;margin-top:10px;flex-wrap:wrap}
+.px{font-size:24px;font-weight:600;transition:color .3s}
 .px.u{color:var(--up)}.px.d{color:var(--dn)}
-.st{font-size:13px;font-weight:600;margin:2px 0 8px}
+.px small{font-size:12px;color:var(--mute);font-weight:500}
+.chg{font:600 12px "IBM Plex Mono",monospace;border-radius:6px;padding:2px 6px}
+.chg.up{background:var(--upbg)}.chg.dn{background:var(--dnbg)}
+.st{font-size:13px;font-weight:600;margin-top:2px}
 .st.ok{color:var(--up)}.st.bad{color:var(--dn)}.st.mid{color:var(--mute)}
-.sc{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px}
-.sc i{display:block;height:100%;background:var(--or)}
-.lv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.lv div{background:var(--bg);border-radius:10px;padding:7px 9px}
-.lv small{display:block;color:var(--mute);font-size:12px}
-.lv b{font-family:Outfit,sans-serif;font-size:16px;overflow-wrap:anywhere}
-.lv em{font-style:normal;font-size:12px;color:var(--mute)}
-.wr{font-size:13px;margin-top:10px}
-.why{font-size:13px;color:var(--mute);margin-top:4px}
-.empty{color:var(--mute);text-align:center;padding:30px 10px}
-.warn{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:22px;padding-top:12px}
-details{margin-top:14px;font-size:14px}
-details textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px;font-size:16px}
+.ch{position:relative;height:120px;margin:10px -4px 8px;border-radius:8px;background:linear-gradient(#ffffff05,#ffffff00)}
+.ch svg{position:absolute;inset:0;width:100%;height:100%}
+.ln{position:absolute;left:0;right:0;border-top:1px dashed;pointer-events:none}
+.ln span{position:absolute;right:0;top:-9px;font:600 10px "IBM Plex Mono",monospace;padding:1px 4px;border-radius:4px;background:var(--pn)}
+.ln.sl{border-color:var(--dn)}.ln.sl span{color:var(--dn)}
+.ln.tp{border-color:#16c78499}.ln.tp span{color:var(--up)}
+.ln.now{border-top:1px solid var(--ac)}.ln.now span{color:#04121f;background:var(--ac);left:0;right:auto}
+.zone{position:absolute;left:0;right:0;background:#3ea6ff1a;border-top:1px solid #3ea6ff55;border-bottom:1px solid #3ea6ff55}
+.lvl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.lvl div{background:var(--pn2);padding:7px 8px}
+.lvl small{display:block;font-size:11px;color:var(--mute)}
+.lvl b{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.lvl em{display:block;font-style:normal;font-size:11px;color:var(--mute)}
+@media(max-width:560px){.lvl{grid-template-columns:repeat(2,minmax(0,1fr))}.lvl b{font-size:14px}}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.tag{font-size:11px;padding:2px 7px;border-radius:5px;background:var(--pn2);color:var(--mute);border:1px solid var(--ln)}
+.tag.neg{color:var(--dn);border-color:#ff4d5e44}
+.held{font-size:12px;color:var(--wn);font-weight:600;margin-top:8px}
+.ft{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln);font-size:12px;color:var(--mute)}
+.ft b{color:var(--ink);font-family:"IBM Plex Mono",monospace}
+.empty{grid-column:1/-1;color:var(--mute);text-align:center;padding:40px 10px;background:var(--pn);border:1px dashed var(--ln);border-radius:14px}
 </style>
+<div class="layout">
+  <main>
+    <div class="grid" id="list"><div class="empty">Memindai pasar…</div></div>
+  </main>
+
 <style>
-.mac{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.mac h2{margin:0;font-size:20px}
-.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.mode{font:700 15px Outfit,sans-serif;border-radius:99px;padding:4px 12px}
-.m-aman{background:var(--up);color:#fff}.m-waspada{background:#f2b705;color:#10223a}.m-bahaya{background:var(--dn);color:#fff}
-.gauge{height:10px;border-radius:10px;background:linear-gradient(90deg,var(--up),#f2b705 45%,var(--dn));position:relative;margin:12px 0 4px}
-.gauge i{position:absolute;top:-4px;width:4px;height:18px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
-.eff{font-size:14px;margin:8px 0 12px}
-.fac{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.fac li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px;font-size:14px}
-.fac li span:last-child{white-space:nowrap;font-weight:600}
-.fac small{display:block;color:var(--mute);font-size:12px}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px}
+.pn h2{margin:0;font-size:15px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mode{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px}
+.m-aman{background:var(--upbg);color:var(--up)}.m-waspada{background:#ffb0201f;color:var(--wn)}.m-bahaya{background:var(--dnbg);color:var(--dn)}
+.gauge{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--up),var(--wn) 45%,var(--dn));position:relative;margin:14px 0 6px}
+.gauge i{position:absolute;top:-5px;width:4px;height:16px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .4s}
+.eff{font-size:13px;margin:8px 0 10px;color:var(--mute)}
+.eff b{color:var(--ink)}
+.fac{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.fac li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--ln);padding:7px 0;font-size:13px}
+.fac li span:last-child{white-space:nowrap;font:600 12px "IBM Plex Mono",monospace}
+.fac small{display:block;color:var(--mute);font-size:11px}
 .pos{color:var(--dn)}.zero{color:var(--mute)}
-.sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
-.sel label{font-size:13px;color:var(--mute)}.sel select{width:100%;margin-top:3px}
-.ev h3{font-size:15px;margin:14px 0 6px}
-.ev ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.ev li{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.ev li b{font-weight:600}.ev li small{display:block;color:var(--mute);font-size:12px}
-.cd{white-space:nowrap;font-weight:600}.cd.near{color:var(--dn)}
+.sel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.sel label{font-size:12px;color:var(--mute)}.sel select{width:100%;margin-top:3px}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.ev h3,.pn h3{font-size:13px;margin:14px 0 6px;color:var(--mute);font-weight:600}
+.ev ul,.jl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ev li,.jl li{background:var(--pn2);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ev li small,.jl small{display:block;color:var(--mute);font-size:11px}
+.cd{white-space:nowrap;font:600 12px "IBM Plex Mono",monospace}.cd.near{color:var(--dn)}
 .ev li button{border:0;background:none;color:var(--mute);min-width:36px;min-height:36px;cursor:pointer}
-.add{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
+.add{display:grid;gap:6px;margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .add .row input,.add .row select{flex:1 1 140px}
-.note{font-size:12px;color:var(--mute);margin-top:8px}
-.held{font-size:12px;color:var(--dn);font-weight:600}
+.add .go{margin-left:0}
+summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:32px;display:flex;align-items:center}
+.f4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:10px;overflow:hidden;margin-top:10px}
+.f4 div{background:var(--pn2);padding:8px 10px}
+.f4 b{display:block;font:600 17px "IBM Plex Mono",monospace}.f4 span{font-size:11px;color:var(--mute)}
+.ghost{min-height:40px;border:1px solid var(--ln);background:none;border-radius:8px;padding:0 12px;cursor:pointer;margin-top:10px;color:var(--mute);font-size:13px}
+.set label{display:block;font-size:12px;color:var(--mute);margin-top:10px}
+.set input,.set textarea{width:100%;margin-top:3px}
+.set textarea{min-height:80px;padding:8px}
+.warn{font-size:12px;color:var(--mute);margin:18px 0 30px;line-height:1.6}
 </style>
-<main><div class="wrap">
-  <section class="mac" id="mac">
-    <div class="mhead"><h2>Kondisi makro</h2><span class="mode m-aman" id="mMode">Menghitung…</span></div>
-    <div class="gauge"><i id="mNeedle" style="left:0"></i></div>
-    <div class="eff" id="mEff"></div>
-    <ul class="fac" id="mFac"></ul>
-    <div class="sel">
-      <label>Arah suku bunga The Fed
-        <select id="fed"><option value="turun">Turun (longgar)</option><option value="tahan">Ditahan</option><option value="naik">Naik (ketat)</option></select></label>
-      <label>Politik / regulasi / geopolitik
-        <select id="pol"><option value="tenang">Tenang</option><option value="isu">Ada isu panas</option><option value="krisis">Krisis / perang / larangan</option></select></label>
-    </div>
-    <p class="note" id="fedNote">Per 9 Des 2026: The Fed menaikkan bunga ke 4–4,25% dan memproyeksikan 2 kenaikan lagi di 2027. Ubah pilihan di atas kalau kondisinya berubah.</p>
-    <div class="ev">
-      <h3>Event ekonomi terdekat</h3>
-      <ul id="evList"></ul>
-      <details><summary style="font-size:14px;margin-top:8px">Tambah event sendiri (pemilu, sidang, listing, dll.)</summary>
-        <div class="add">
-          <input id="evName" placeholder="Nama event" maxlength="60">
-          <div class="row"><input id="evTime" type="datetime-local"><select id="evImp"><option value="3">Dampak besar</option><option value="2">Dampak sedang</option></select><button class="go" id="evAdd" type="button">Tambah</button></div>
+  <aside class="side">
+    <section class="pn" id="mac">
+      <div class="ph"><h2>Kondisi makro</h2><span class="mode m-aman" id="mMode">Menghitung…</span></div>
+      <div class="gauge"><i id="mNeedle" style="left:0"></i></div>
+      <div class="eff" id="mEff"></div>
+      <details open><summary>Rincian faktor</summary>
+        <ul class="fac" id="mFac"></ul>
+        <div class="sel">
+          <label>Arah suku bunga The Fed
+            <select id="fed"><option value="turun">Turun (longgar)</option><option value="tahan">Ditahan</option><option value="naik">Naik (ketat)</option></select></label>
+          <label>Politik / regulasi
+            <select id="pol"><option value="tenang">Tenang</option><option value="isu">Ada isu panas</option><option value="krisis">Krisis / perang / larangan</option></select></label>
         </div>
+        <p class="note" id="fedNote">Per 9 Des 2026: The Fed menaikkan bunga ke 4–4,25% dan memproyeksikan 2 kenaikan lagi di 2027. Ubah pilihan di atas kalau kondisinya berubah.</p>
       </details>
-    </div>
-  </section>
-  <div class="grid" id="list"><div class="empty">Tekan <b>Scan</b> untuk mulai.</div></div>
-  <details>
-    <summary>Pengaturan daftar koin</summary>
-    <p>Default: diambil otomatis dari daftar pair Ajaib. Kalau gagal, pakai daftar di bawah. Pisahkan dengan koma.</p>
-    <textarea id="coins"></textarea>
-    <div class="row" style="margin-top:8px"><label>Kurs manual Rp/USDT (kosongkan = otomatis) <input id="rateMan" type="number" inputmode="decimal" placeholder="mis. 16850" style="width:130px"></label></div>
-    <div class="row" style="margin-top:8px"><label>Skor min. BUY <input id="minS" type="number" value="70" min="30" max="100" style="width:80px"></label></div>
-  </details>
-  <p class="warn"><b>Bukan nasihat keuangan.</b> Tidak ada scanner dengan akurasi 99%. "Win rate" = persentase sinyal serupa di masa lalu yang kena TP1 sebelum cut loss. Hasil lampau tidak menjamin hasil ke depan. Harga dari Binance (pair USDT) sebagai acuan pasar global, jadi bisa sedikit berbeda dengan harga di aplikasi Ajaib.</p>
-</div></main>
+      <div class="ev">
+        <h3>Event ekonomi terdekat</h3>
+        <ul id="evList"></ul>
+        <details><summary>+ Tambah event sendiri</summary>
+          <div class="add">
+            <input id="evName" placeholder="Nama event (pemilu, sidang, listing…)" maxlength="60">
+            <div class="row"><input id="evTime" type="datetime-local"><select id="evImp"><option value="3">Dampak besar</option><option value="2">Dampak sedang</option></select><button class="go" id="evAdd" type="button">Tambah</button></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="pn" id="statSec">
+      <h2>Statistik strategi</h2>
+      <p class="note">Uji historis semua koin dengan aturan yang sama: limit order di zona entry, 50% dijual di TP1 lalu cut loss naik ke entry, biaya sudah dipotong.</p>
+      <div class="f4" id="btStats"><div><b>–</b><span>Scan dulu</span></div></div>
+      <h3>Jurnal sinyal (paper trading)</h3>
+      <div class="f4" id="jStats"></div>
+      <details style="margin-top:8px"><summary>Riwayat sinyal</summary>
+        <ul class="jl" id="jList"></ul>
+        <button class="ghost" id="jClear" type="button">Hapus jurnal</button>
+      </details>
+    </section>
+
+    <section class="pn set">
+      <details><summary>Pengaturan</summary>
+        <label>Daftar koin cadangan (dipakai bila daftar Ajaib gagal dimuat), pisahkan koma<textarea id="coins"></textarea></label>
+        <label>Kurs manual Rp/USDT (kosongkan = otomatis)<input id="rateMan" type="number" inputmode="decimal" placeholder="mis. 16850"></label>
+        <label>Biaya per transaksi (%)<input id="fee" type="number" inputmode="decimal" step="0.05" min="0" value="0.2"></label>
+        <label>Likuiditas min. 24 jam (USD)<input id="minLiq" type="number" inputmode="numeric" step="100000" min="0" value="1000000"></label>
+        <label>Skor min. BUY<input id="minS" type="number" value="70" min="30" max="100"></label>
+        <p class="note" id="rateTxt">kurs: memuat…</p>
+      </details>
+    </section>
+  </aside>
+</div>
+<p class="warn"><b>Bukan nasihat keuangan.</b> Tidak ada scanner dengan akurasi 99%. Win rate = persentase trade yang kena TP1 sebelum cut loss. Hasil lampau tidak menjamin hasil ke depan. Harga dari Binance (pair USDT) sebagai acuan pasar global, jadi bisa sedikit berbeda dengan harga di aplikasi Ajaib.</p>
+</div>
 
 <script>
 {
@@ -164,6 +235,7 @@ let tf="4h",results=[],live={},ws=null,wsIdx=0,timer=null,scanning=false;
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 $("coins").value=store.get("coins")||FALLBACK;
 $("minS").value=store.get("minS")||70;
+$("fee").value=store.get("fee")||"0.2";$("minLiq").value=store.get("minLiq")||"1000000";
 $("flt").value=store.get("flt")||"act";
 $("fed").value=store.get("fed")||"naik";
 $("pol").value=store.get("pol")||"tenang";
@@ -212,6 +284,8 @@ const pct=(a,b)=>((a-b)/b*100);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- indikator ---------- */
+const TFMS={"1h":36e5,"4h":144e5,"1d":864e5,"1w":6048e5},HTF={"1h":"4h","4h":"1d","1d":"1w"};
+const BARS24={"1h":24,"4h":6,"1d":1},VOLMAX={"1h":3,"4h":6,"1d":12};
 function ema(a,n){const k=2/(n+1),o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
 function rma(a,n){const k=1/n,o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
 function indicators(k){
@@ -229,31 +303,77 @@ function indicators(k){
     return{...x,e20:e20[i],e50:e50[i],e200:e200[i],rsi:rsi[i],hist:hist[i],atr:atr[i],vr:i>=19?v[i]/(vs/20):1,hh:i>=20?hh:Infinity,swl:sl};
   });
 }
-function score(r,p){
-  let s=0;const w=[];
-  if(r.c>r.e200){s+=20;w.push("di atas EMA200")}
-  if(r.e20>r.e50&&r.e50>r.e200){s+=20;w.push("EMA bullish tersusun")}
-  if(r.rsi>=45&&r.rsi<=65){s+=15;w.push("RSI sehat "+r.rsi.toFixed(0))}else if(r.rsi>75){s-=15;w.push("RSI overbought "+r.rsi.toFixed(0))}
-  if(r.hist>0&&r.hist>p.hist){s+=15;w.push("momentum MACD naik")}
-  if(r.vr>=1.3){s+=15;w.push("volume "+r.vr.toFixed(1)+"x rata-rata")}
-  if(r.c>r.hh){s+=15;w.push("breakout high 20 candle")}else if(Math.abs(r.c-r.e20)<=.5*r.atr&&r.c>r.e50){s+=10;w.push("pullback ke EMA20")}
-  return[Math.max(0,Math.min(100,s)),w];
+/* tambahan per candle: tren timeframe besar, kekuatan vs BTC, likuiditas 24 jam, volatilitas, resistance */
+function enrich(d,hk,btcMap){
+  const hc=hk.map(x=>x.c),he20=ema(hc,20),he50=ema(hc,50),hms=TFMS[HTF[tf]],ms=TFMS[tf],nb=BARS24[tf];
+  let j=-1,q=0;const piv=[];
+  for(let i=0;i<d.length;i++){
+    const r=d[i],close=r.t+ms;
+    while(j+1<hk.length&&hk[j+1].t+hms<=close)j++;
+    r.htf=j<0?"?":hc[j]>he50[j]&&he20[j]>he50[j]?"up":hc[j]<he50[j]&&he20[j]<he50[j]?"down":"flat";
+    if(i>=20){const b0=btcMap.get(d[i-20].t),b1=btcMap.get(r.t);r.rs=b0&&b1?pct(r.c,d[i-20].c)-pct(b1,b0):null}else r.rs=null;
+    q+=r.q;if(i>=nb)q-=d[i-nb].q;r.liq=i>=nb-1?q:null;
+    r.atrp=r.atr/r.c*100;
+    const pj=i-3;
+    if(pj>=3){let ok=true;for(let k=pj-3;k<=pj+3;k++)if(d[k].h>d[pj].h){ok=false;break}if(ok)piv.push(pj)}
+    let res=null;for(let k=piv.length-1;k>=0&&piv[k]>=i-120;k--){const ph=d[piv[k]].h;if(ph>r.c&&(res==null||ph<res))res=ph}
+    r.res=res;
+  }
 }
 function levels(r){
   const hi=r.c;let lo=Math.max(r.e20,r.c-.5*r.atr);if(lo>=hi)lo=r.c-.5*r.atr;
   const en=(hi+lo)/2,sl=Math.min(en-1.5*r.atr,r.swl-.2*r.atr),rk=en-sl;
   return{lo,hi,en,sl,tp1:en+1.5*rk,tp2:en+3*rk};
 }
-function backtest(d,min,hz=30){
-  let w=0,L=0,i=210;
-  while(i<d.length-1){
-    const[s]=score(d[i],d[i-1]);if(s<min){i++;continue}
-    const lv=levels(d[i]);let out=null,j=i+1;
-    for(;j<Math.min(i+1+hz,d.length);j++){if(d[j].l<=lv.sl){out="L";break}if(d[j].h>=lv.tp1){out="W";break}}
-    if(out==="W")w++;else if(out==="L")L++;
-    i=out?j+1:i+1;
+function evalBar(d,i,minLiq){
+  const r=d[i],p=d[i-1];let s=0;const w=[],blk=[];
+  if(r.c>r.e200){s+=20;w.push("di atas EMA200")}
+  if(r.e20>r.e50&&r.e50>r.e200){s+=20;w.push("EMA bullish tersusun")}
+  if(r.rsi>=45&&r.rsi<=65){s+=15;w.push("RSI sehat "+r.rsi.toFixed(0))}else if(r.rsi>75){s-=15;w.push("RSI overbought "+r.rsi.toFixed(0))}
+  if(r.hist>0&&r.hist>p.hist){s+=15;w.push("momentum MACD naik")}
+  if(r.vr>=1.3){s+=15;w.push("volume "+r.vr.toFixed(1)+"x rata-rata")}
+  if(r.c>r.hh){s+=15;w.push("breakout high 20 candle")}else if(Math.abs(r.c-r.e20)<=.5*r.atr&&r.c>r.e50){s+=10;w.push("pullback ke EMA20")}
+  if(r.htf==="up"){s+=10;w.push("tren timeframe besar naik")}else if(r.htf==="down"){s-=10;blk.push("tren timeframe besar turun")}
+  if(r.rs!=null){if(r.rs>2){s+=10;w.push(`lebih kuat dari BTC (+${r.rs.toFixed(1)}%)`)}else if(r.rs<-5){s-=10;w.push(`lebih lemah dari BTC (${r.rs.toFixed(1)}%)`)}}
+  const lv=levels(r);
+  if(r.res!=null&&r.res>lv.en&&r.res<lv.tp1){s-=15;w.push("ada resistance sebelum TP1")}
+  if(r.liq!=null&&r.liq<minLiq)blk.push("likuiditas rendah");
+  if(r.atrp>VOLMAX[tf])blk.push("terlalu volatil");
+  if(pct(lv.en,lv.sl)>12)blk.push("cut loss terlalu jauh");
+  return{s:Math.max(0,Math.min(100,s)),w,blk,lv};
+}
+/* simulasi 1 trade: limit order di entry (maks 6 candle), 50% jual di TP1 lalu cut loss naik ke entry, sisa ke TP2 */
+function simulate(d,i0,lv,fee){
+  let f=-1;
+  for(let j=i0;j<Math.min(i0+6,d.length);j++)if(d[j].l<=lv.en){f=j;break}
+  if(f<0)return{state:i0+6<=d.length?"expired":"waiting",end:Math.min(i0+6,d.length)-1};
+  let half=false,stop=lv.sl,j=f;const cost=2*fee;
+  const R=x=>(x-lv.en)/lv.en*100;
+  for(;j<Math.min(f+40,d.length);j++){
+    const b=d[j];
+    if(!half){
+      if(b.l<=stop)return{state:"loss",win:false,pnl:R(lv.sl)-cost,end:j};
+      if(b.h>=lv.tp1){half=true;stop=lv.en;if(b.h>=lv.tp2)return{state:"tp2",win:true,pnl:(R(lv.tp1)+R(lv.tp2))/2-cost,end:j};continue}
+    }else{
+      if(b.l<=stop)return{state:"tp1",win:true,pnl:R(lv.tp1)/2-cost,end:j};
+      if(b.h>=lv.tp2)return{state:"tp2",win:true,pnl:(R(lv.tp1)+R(lv.tp2))/2-cost,end:j};
+    }
   }
-  return[w,L];
+  if(j>=d.length)return{state:"open",half,end:j-1};
+  const x=d[j-1].c;return{state:"timeout",win:half,pnl:(half?(R(lv.tp1)+R(x))/2:R(x))-cost,end:j-1};
+}
+function backtest(d,min,minLiq,fee){
+  const tr=[];let i=210;
+  while(i<d.length-1){
+    const e=evalBar(d,i,minLiq);if(e.s<min||e.blk.length){i++;continue}
+    const o=simulate(d,i+1,e.lv,fee);
+    if(o.pnl!=null){tr.push(o);i=o.end+1}else i++;
+  }
+  return tr;
+}
+function stats(tr){
+  const n=tr.length,w=tr.filter(x=>x.win).length,g=tr.filter(x=>x.pnl>0).reduce((s,x)=>s+x.pnl,0),l=-tr.filter(x=>x.pnl<0).reduce((s,x)=>s+x.pnl,0);
+  return{n,w,wr:n?w/n*100:null,avg:n?tr.reduce((s,x)=>s+x.pnl,0)/n:null,pf:l?g/l:null};
 }
 
 /* ---------- makro: data & skor risiko ---------- */
@@ -293,6 +413,7 @@ function renderMacro(){
   const lab={aman:"Aman",waspada:"Waspada",bahaya:"Bahaya"}[M.mode];
   $("mMode").className="mode m-"+M.mode;$("mMode").textContent=`${lab} · risiko ${M.risk}/100`;
   $("mNeedle").style.left=M.risk+"%";
+  $("nRisk").textContent=M.risk;$("nRisk").style.color=M.mode==="aman"?"var(--up)":M.mode==="bahaya"?"var(--dn)":"var(--wn)";$("nRiskL").textContent=lab+" · dari 100";
   $("mEff").innerHTML={aman:"Sinyal normal. Risiko maksimal 1–2% modal per transaksi.",
     waspada:"Syarat BUY diperketat (skor min. +10). Kecilkan risiko jadi maks. 0,5–1% modal per transaksi.",
     bahaya:"<b>Semua sinyal BUY ditahan</b> jadi Pantau. Lebih aman tidak membuka posisi baru dulu."}[M.mode];
@@ -307,8 +428,9 @@ function renderEvents(){
 function applySignals(){
   const min=+$("minS").value||70,eff=min+M.adj;
   for(const r of results){
-    r.held=false;r.sig=r.score>=eff?"BUY":r.score>=eff-15?"WATCH":"NONE";
-    if(r.sig==="BUY"&&M.mode==="bahaya"){r.sig="WATCH";r.held=true}
+    r.held=[];r.sig=r.score>=eff?"BUY":r.score>=eff-15?"WATCH":"NONE";
+    if(r.sig==="BUY"&&r.blk.length){r.sig="WATCH";r.held=r.blk.slice()}
+    if(r.sig==="BUY"&&M.mode==="bahaya"){r.sig="WATCH";r.held.push("risiko makro tinggi")}
   }
   $("nBuy").textContent=results.filter(r=>r.sig==="BUY").length;
   $("nWatch").textContent=results.filter(r=>r.sig==="WATCH").length;
@@ -347,13 +469,15 @@ async function ajaibCoins(){
   }catch(e){}
   return{coins:$("coins").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),src:"daftar manual"};
 }
-async function analyse(coin,min){
-  const raw=await getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=${tf}&limit=500`);
-  if(!raw||raw.length<250)return null;
-  const k=raw.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
-  const d=indicators(k).slice(0,-1),r=d[d.length-1],p=d[d.length-2];
-  const[s,why]=score(r,p),lv=levels(r),[w,L]=backtest(d,min);
-  return{coin,close:r.c,score:s,why,lv,n:w+L,wr:w+L?w/(w+L)*100:null,sig:s>=min?"BUY":s>=min-15?"WATCH":"NONE"};
+const kl=raw=>raw.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],q:+x[7]}));
+async function analyse(coin,min,btcMap,minLiq,fee){
+  const[raw,hraw]=await Promise.all([getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=${tf}&limit=1000`),getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=${HTF[tf]}&limit=500`)]);
+  if(!raw||raw.length<260||!hraw)return null;
+  const d=indicators(kl(raw)).slice(0,-1),hk=kl(hraw).slice(0,-1);
+  enrich(d,hk,btcMap);
+  const i=d.length-1,e=evalBar(d,i,minLiq),tr=backtest(d,min,minLiq,fee),st=stats(tr);
+  const nb=BARS24[tf];
+  return{coin,close:d[i].c,t:d[i].t,chg:i>=nb?pct(d[i].c,d[i-nb].c):null,score:e.s,why:e.w,blk:e.blk,lv:e.lv,st,tr,d:d.slice(-300),liq:d[i].liq,sig:"NONE",held:[]};
 }
 async function pool(items,n,fn){
   let i=0,done=0;const out=[];
@@ -364,15 +488,49 @@ async function pool(items,n,fn){
 async function scan(){
   if(scanning)return;scanning=true;$("scan").disabled=true;$("scan").textContent="Scanning…";$("bar").style.width="0";
   const min=+$("minS").value||70;store.set("minS",min);store.set("coins",$("coins").value);
-  const[{coins,src}]=await Promise.all([ajaibCoins(),loadMacro(),loadRate()]);
-  const res=await pool(coins,6,c=>analyse(c,min));
+  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0;
+  store.set("fee",$("fee").value);store.set("minLiq",$("minLiq").value);
+  const[{coins,src},,,braw]=await Promise.all([ajaibCoins(),loadMacro(),loadRate(),getJSON(`/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=1000`).catch(()=>null)]);
+  const btcMap=new Map((braw||[]).map(x=>[x[0],+x[4]]));
+  const res=await pool(coins,5,c=>analyse(c,min,btcMap,minLiq,fee));
   scanning=false;$("scan").disabled=false;$("scan").textContent="Scan";
   if(!res.length){$("list").innerHTML='<div class="empty">Tidak bisa mengambil data dari Binance. Cek koneksi internet, atau coba jaringan/VPN lain.</div>';return}
-  results=res.sort((a,b)=>b.score-a.score||(b.wr||0)-(a.wr||0));
-  applySignals();
+  results=res.sort((a,b)=>b.score-a.score||(b.st.avg||-99)-(a.st.avg||-99));
+  applySignals();updateJournal(fee);renderStats();
   const t=new Date();$("upd").textContent=`scan ${t.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})} · koin dari ${src}`;
-  render();connectWS();
+  render();renderTape();connectWS();
   clearTimeout(timer);timer=setTimeout(scan,5*60*1000); /* scan ulang tiap 5 menit */
+}
+
+/* ---------- jurnal sinyal & statistik ---------- */
+let J=[];try{J=JSON.parse(store.get("jurnal")||"[]")}catch(e){}
+const LIVE=new Set(["waiting","open"]);
+const JLAB={waiting:"Menunggu harga masuk zona",open:"Posisi berjalan",loss:"Kena cut loss",tp1:"TP1, sisa ditutup impas",tp2:"Kena TP2",timeout:"Ditutup, waktu habis",expired:"Tidak terisi, batal"};
+function updateJournal(fee){
+  for(const e of J){
+    if(!LIVE.has(e.state)||e.tf!==tf)continue;
+    const r=results.find(x=>x.coin===e.coin);if(!r)continue;
+    const i0=r.d.findIndex(b=>b.t===e.t)+1;if(i0<1)continue;
+    const o=simulate(r.d,i0,e.lv,fee);e.state=o.state;if(o.pnl!=null){e.pnl=o.pnl;e.win=o.win}
+  }
+  for(const r of results){
+    if(r.sig!=="BUY")continue;
+    if(J.some(e=>e.coin===r.coin&&e.tf===tf&&(e.t===r.t||LIVE.has(e.state))))continue;
+    J.unshift({coin:r.coin,tf,t:r.t,lv:r.lv,score:r.score,state:"waiting"});
+  }
+  J=J.slice(0,200);store.set("jurnal",JSON.stringify(J));
+}
+const fig=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+const sgn=x=>(x>=0?"+":"")+x.toFixed(2)+"%";
+function statFigs(s){return fig(s.n,"trade")+fig(s.wr==null?"–":s.wr.toFixed(0)+"%","win rate")+fig(s.avg==null?"–":sgn(s.avg),"rata-rata/trade")+fig(s.pf==null?"–":s.pf.toFixed(2),"profit factor")}
+function renderStats(){
+  const bs=stats(results.flatMap(r=>r.tr));
+  $("btStats").innerHTML=statFigs(bs);
+  $("nWr").textContent=bs.wr==null?"–":bs.wr.toFixed(0)+"%";
+  $("nWrL").textContent=bs.n?`${bs.n} trade · ${sgn(bs.avg)}/trade`:"uji historis";
+  const done=J.filter(e=>e.pnl!=null);
+  $("jStats").innerHTML=statFigs(stats(done));
+  $("jList").innerHTML=J.slice(0,15).map(e=>`<li><span><b>${esc(e.coin)}</b> · ${esc(e.tf)}<small>${new Date(e.t+TFMS[e.tf]).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})} WIB · entry ${fmt(e.lv.en)}</small></span><span style="text-align:right">${esc(JLAB[e.state]||e.state)}${e.pnl!=null?`<small style="color:${e.pnl>=0?"var(--up)":"var(--dn)"}">${sgn(e.pnl)}</small>`:""}</span></li>`).join("")||"<li>Belum ada sinyal BUY yang tercatat.</li>";
 }
 
 /* ---------- tampilan ---------- */
@@ -385,37 +543,71 @@ function status(r,px){
   return["mid",`Di bawah zona entry (${pct(px,v.lo).toFixed(1)}%)`];
 }
 const sub=(a,b)=>CUR==="both"&&RATE.v?`<em style="display:block">${fmtU(a)}${b!=null?" – "+fmtU(b):""} USDT</em>`:"";
+const hue=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
+const tfLab=()=>({"1h":"1J","4h":"4J","1d":"1H"})[tf];
+function ring(s,sig){const C=2*Math.PI*19,col=sig==="BUY"?"var(--up)":sig==="WATCH"?"var(--wn)":"var(--mute)";
+  return`<div class="ring"><svg viewBox="0 0 46 46" width="46" height="46"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--ln)" stroke-width="4"/><circle cx="23" cy="23" r="19" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C*s/100).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${s}</b></div>`}
+/* grafik mini: harga 80 candle terakhir + zona entry, cut loss, TP */
+function chart(r){
+  const d=r.d.slice(-80),v=r.lv,cs=d.map(b=>b.c);
+  let lo=Math.min(...d.map(b=>b.l),v.sl),hi=Math.max(...d.map(b=>b.h),v.tp2);const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
+  r.yr=[lo,hi];const y=p=>(hi-p)/(hi-lo)*100,x=i=>i/(cs.length-1)*100;
+  const pts=cs.map((c,i)=>`${x(i).toFixed(2)},${y(c).toFixed(2)}`).join(" ");
+  const up=cs[cs.length-1]>=cs[0],col=up?"#16c784":"#ff4d5e",gid="g"+r.coin.replace(/\W/g,"");
+  const L=(cls,p,t)=>`<div class="ln ${cls}" style="top:${y(p).toFixed(2)}%"><span>${t}</span></div>`;
+  const px=live[r.coin]?.p??r.close;
+  return`<div class="ch"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  <polygon points="0,100 ${pts} 100,100" fill="url(#${gid})"/>
+  <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+  <div class="zone" style="top:${y(v.hi).toFixed(2)}%;height:${Math.max(.8,y(v.lo)-y(v.hi)).toFixed(2)}%"></div>
+  ${L("tp",v.tp2,"TP2")}${L("tp",v.tp1,"TP1")}${L("sl",v.sl,"SL")}
+  <div class="ln now" data-now style="top:${Math.min(100,Math.max(0,y(px))).toFixed(2)}%"><span>sekarang</span></div></div>`;
+}
+const chgHTML=c=>c==null?"":`<span class="chg ${c>=0?"up":"dn"}" data-chg>${c>=0?"+":""}${c.toFixed(2)}%</span>`;
 function card(r){
   const px=live[r.coin]?.p??r.close,v=r.lv,[cls,txt]=r.sig==="NONE"?["mid","Belum ada setup"]:status(r,px);
-  const lab={BUY:"BUY",WATCH:"Pantau",NONE:"Netral"}[r.sig];
-  const wr=r.wr==null?"Belum ada sinyal historis":`Win rate historis <b>${r.wr.toFixed(0)}%</b> dari ${r.n} sinyal`;
-  return`<article class="c" id="c-${esc(r.coin)}">
-  <div class="top"><h2>${esc(r.coin)}</h2><span class="pill ${r.sig}">${lab} · skor ${r.score}</span></div>
-  <div class="px" data-px>${bigPx(px)}</div>
+  const lab={BUY:"BUY",WATCH:"PANTAU",NONE:"NETRAL"}[r.sig],c24=live[r.coin]?.chg??r.chg,s=r.st;
+  const neg=/lemah|resistance|overbought/;
+  return`<article class="c ${r.sig}" id="c-${esc(r.coin)}">
+  <div class="hd"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
+    <div class="nm"><h2>${esc(r.coin)} <span class="badge b-${r.sig}">${lab}</span></h2><small>${esc(r.coin)}/USDT · ${tfLab()}</small></div>${ring(r.score,r.sig)}</div>
+  <div class="pr"><div class="px n" data-px>${bigPx(px)}</div>${chgHTML(c24)}</div>
   <div class="st ${cls}" data-st>${txt}</div>
-  <div class="sc"><i style="width:${r.score}%"></i></div>
-  <div class="lv">
-    <div><small>Entry</small><b>${fmt(v.lo)} – ${fmt(v.hi)}</b>${sub(v.lo,v.hi)}</div>
-    <div><small>Cut loss</small><b style="color:var(--dn)">${fmt(v.sl)}</b> <em>${pct(v.sl,v.en).toFixed(1)}%</em>${sub(v.sl)}</div>
-    <div><small>TP1 (1:1,5)</small><b style="color:var(--up)">${fmt(v.tp1)}</b> <em>+${pct(v.tp1,v.en).toFixed(1)}%</em>${sub(v.tp1)}</div>
-    <div><small>TP2 (1:3)</small><b style="color:var(--up)">${fmt(v.tp2)}</b> <em>+${pct(v.tp2,v.en).toFixed(1)}%</em>${sub(v.tp2)}</div>
+  ${chart(r)}
+  <div class="lvl">
+    <div><small>Entry</small><b>${fmt(v.en)}</b><em>${fmt(v.lo)}–${fmt(v.hi)}</em></div>
+    <div><small>Cut loss</small><b class="dn">${fmt(v.sl)}</b><em>${pct(v.sl,v.en).toFixed(1)}%</em></div>
+    <div><small>TP1 · 1:1,5</small><b class="up">${fmt(v.tp1)}</b><em>+${pct(v.tp1,v.en).toFixed(1)}%</em></div>
+    <div><small>TP2 · 1:3</small><b class="up">${fmt(v.tp2)}</b><em>+${pct(v.tp2,v.en).toFixed(1)}%</em></div>
   </div>
-  ${r.held?'<div class="held">Sinyal BUY ditahan karena risiko makro tinggi</div>':""}
-  <div class="wr">${wr}</div>
-  <div class="why">${esc(r.why.join(", ")||"-")}</div>
+  ${CUR==="both"&&RATE.v?`<div class="note">USDT: entry ${fmtU(v.en)} · SL ${fmtU(v.sl)} · TP1 ${fmtU(v.tp1)} · TP2 ${fmtU(v.tp2)}</div>`:""}
+  ${r.held.length?`<div class="held">⚠ BUY ditahan: ${esc(r.held.join(", "))}</div>`:r.blk.length&&r.sig!=="NONE"?`<div class="held">⚠ ${esc(r.blk.join(", "))}</div>`:""}
+  <div class="tags">${r.why.map(t=>`<span class="tag ${neg.test(t)?"neg":""}">${esc(t)}</span>`).join("")}</div>
+  <div class="ft">${s.n?`<span>Win rate <b>${s.wr.toFixed(0)}%</b> · ${s.n} trade${s.n<15?" (sampel kecil)":""}</span><span>Rata-rata <b class="${s.avg>=0?"up":"dn"}">${s.avg>=0?"+":""}${s.avg.toFixed(2)}%</b>/trade</span>`:"<span>Belum ada data historis</span>"}</div>
 </article>`;
 }
 function shown(){const f=$("flt").value;return results.filter(r=>f==="all"||(f==="buy"?r.sig==="BUY":r.sig!=="NONE"))}
 function render(){
   const s=shown();
-  $("list").innerHTML=s.length?s.map(card).join(""):'<div class="empty">Tidak ada koin yang lolos filter saat ini. Pilih filter "Semua" atau tunggu scan berikutnya.</div>';
+  $("list").innerHTML=s.length?s.map(card).join(""):'<div class="empty">Belum ada koin yang lolos filter saat ini.<br>Pilih "Semua koin" untuk melihat semuanya, atau tunggu scan berikutnya.</div>';
 }
-function tick(coin,p){
-  const prev=live[coin]?.p;live[coin]={p};
+function tick(coin,p,o){
+  const prev=live[coin]?.p;live[coin]={p,chg:o?pct(p,o):live[coin]?.chg};
+  const c=live[coin].chg,cs=c==null?"":(c>=0?"+":"")+c.toFixed(2)+"%";
+  const tp=document.getElementById("tp-"+coin);
+  if(tp){tp.querySelector("b").textContent=fmt(p);const e=tp.querySelector("i");e.textContent=cs;e.className=c>=0?"up":"dn"}
   const r=results.find(x=>x.coin===coin),el=document.getElementById("c-"+coin);if(!r||!el)return;
   const pe=el.querySelector("[data-px]");pe.innerHTML=bigPx(p);
-  pe.className="px "+(prev==null?"":p>prev?"u":p<prev?"d":"");
-  if(r.sig!=="NONE"){const[c,t]=status(r,p),st=el.querySelector("[data-st]");st.className="st "+c;st.textContent=t}
+  pe.className="px n "+(prev==null?"":p>prev?"u":p<prev?"d":"");
+  const ce=el.querySelector("[data-chg]");
+  if(ce&&c!=null){ce.textContent=cs;ce.className="chg "+(c>=0?"up":"dn")}
+  if(r.yr){const[lo,hi]=r.yr;el.querySelector("[data-now]").style.top=Math.min(100,Math.max(0,(hi-p)/(hi-lo)*100))+"%"}
+  if(r.sig!=="NONE"){const[cl,t]=status(r,p),st=el.querySelector("[data-st]");st.className="st "+cl;st.textContent=t}
+}
+function renderTape(){
+  const top=[...results].sort((a,b)=>(b.liq||0)-(a.liq||0)).slice(0,14);
+  $("tape").innerHTML=top.map(r=>{const c=live[r.coin]?.chg??r.chg;return`<div class="tp" id="tp-${esc(r.coin)}"><span>${esc(r.coin)}</span><b>${fmt(live[r.coin]?.p??r.close)}</b><i class="${c>=0?"up":"dn"}" style="font-style:normal">${c==null?"":(c>=0?"+":"")+c.toFixed(2)+"%"}</i></div>`}).join("");
 }
 
 /* ---------- realtime websocket ---------- */
@@ -424,7 +616,7 @@ function connectWS(){
   const streams=results.map(r=>r.coin.toLowerCase()+"usdt@miniTicker").join("/");
   ws=new WebSocket(`${WS[wsIdx%WS.length]}/stream?streams=${streams}`);
   ws.onopen=()=>{$("dot").className="dot on";$("conn").textContent="Live"};
-  ws.onmessage=e=>{const d=JSON.parse(e.data).data;if(d&&d.s)tick(d.s.replace(/USDT$/,""),+d.c)};
+  ws.onmessage=e=>{const d=JSON.parse(e.data).data;if(d&&d.s)tick(d.s.replace(/USDT$/,""),+d.c,+d.o)};
   ws.onclose=()=>{$("dot").className="dot";$("conn").textContent="Terputus, menyambung ulang…";wsIdx++;setTimeout(connectWS,3000)};
 }
 
@@ -433,8 +625,13 @@ $("tf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   tf=b.dataset.v;[...$("tf").children].forEach(x=>x.classList.toggle("on",x===b));scan()});
 $("flt").addEventListener("change",()=>{store.set("flt",$("flt").value);render()});
 $("scan").addEventListener("click",scan);
+let clr=0;$("jClear").addEventListener("click",()=>{const b=$("jClear");
+  if(Date.now()-clr<4000){J=[];store.set("jurnal","[]");renderStats();b.textContent="Hapus jurnal";clr=0;return}
+  clr=Date.now();b.textContent="Ketuk lagi untuk menghapus";setTimeout(()=>{b.textContent="Hapus jurnal"},4000)});
+renderStats();
+const fixTop=()=>{document.querySelector(".tool").style.top=document.querySelector(".top").offsetHeight+"px"};fixTop();addEventListener("resize",fixTop);
 CUR=store.get("cur")||"idr";
-const setCur=()=>{[...$("cur").children].forEach(b=>b.classList.toggle("on",b.dataset.v===CUR));if(results.length)render()};setCur();
+const setCur=()=>{[...$("cur").children].forEach(b=>b.classList.toggle("on",b.dataset.v===CUR));if(results.length){render();renderTape()}};setCur();
 $("cur").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;CUR=b.dataset.v;store.set("cur",CUR);setCur()});
 $("rateMan").value=store.get("rateMan")||"";
 $("rateMan").addEventListener("change",async()=>{store.set("rateMan",$("rateMan").value);await loadRate();if(results.length)render()});
