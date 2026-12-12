@@ -210,7 +210,9 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:32px;display:fl
 
     <section class="pn set">
       <details><summary>Pengaturan</summary>
-        <label>Daftar koin cadangan (dipakai bila daftar Ajaib gagal dimuat), pisahkan koma<textarea id="coins"></textarea></label>
+        <label>Sumber koin<select id="src" style="width:100%;margin-top:3px"><option value="auto">Otomatis: daftar Ajaib, atau koin teramai bila gagal</option><option value="manual">Daftar manual di bawah</option></select></label>
+        <label>Jumlah koin teramai yang dipindai<input id="maxN" type="number" inputmode="numeric" min="10" max="300" step="10" value="100"></label>
+        <label>Daftar manual, pisahkan koma<textarea id="coins"></textarea></label>
         <label>Kurs manual Rp/USDT (kosongkan = otomatis)<input id="rateMan" type="number" inputmode="decimal" placeholder="mis. 16850"></label>
         <label>Biaya per transaksi (%)<input id="fee" type="number" inputmode="decimal" step="0.05" min="0" value="0.2"></label>
         <label>Likuiditas min. 24 jam (USD)<input id="minLiq" type="number" inputmode="numeric" step="100000" min="0" value="1000000"></label>
@@ -235,7 +237,8 @@ let tf="4h",results=[],live={},ws=null,wsIdx=0,timer=null,scanning=false;
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 $("coins").value=store.get("coins")||FALLBACK;
 $("minS").value=store.get("minS")||70;
-$("fee").value=store.get("fee")||"0.2";$("minLiq").value=store.get("minLiq")||"1000000";
+$("fee").value=store.get("fee")||"0.2";
+$("src").value=store.get("src")||"auto";$("maxN").value=store.get("maxN")||"100";$("minLiq").value=store.get("minLiq")||"1000000";
 $("flt").value=store.get("flt")||"act";
 $("fed").value=store.get("fed")||"naik";
 $("pol").value=store.get("pol")||"tenang";
@@ -460,14 +463,26 @@ async function getJSON(path){
   let err;for(const b of REST){try{const r=await fetch(b+path);if(r.status===400)return null;if(r.ok)return r.json();err=r.status}catch(e){err=e}}
   throw err;
 }
+const BADBASE=/(UP|DOWN|BULL|BEAR)$|^(EUR|GBP|TRY|BRL|AUD|RUB|UAH|JPY|ARS|ZAR|PLN|RON|MXN|COP|CZK|IDR|NGN|USD1|XUSD|RLUSD|PYUSD|USDE|USDP|EURI|AEUR|PAXG|WBTC|WBETH|BFUSD)$/;
+const manualList=()=>$("coins").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
 async function ajaibCoins(){
+  store.set("src",$("src").value);store.set("maxN",$("maxN").value);
+  if($("src").value==="manual")return{coins:manualList(),src:"daftar manual"};
   try{
     const r=await fetch("https://api.ajaib.co.id/coin/internal/v1/public/exchange-info");
     let d=await r.json();if(!Array.isArray(d))d=d.data||d.symbols||[];
     const s=[...new Set(d.map(x=>String(x.base_asset||"").toUpperCase()).filter(x=>x&&!STABLE.has(x)))];
-    if(s.length)return{coins:s,src:"Ajaib"};
+    if(s.length)return{coins:s,src:"Ajaib ("+s.length+")"};
   }catch(e){}
-  return{coins:$("coins").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean),src:"daftar manual"};
+  /* daftar Ajaib tidak bisa dibaca dari browser: pakai koin USDT teramai di pasar global */
+  try{
+    const n=Math.max(10,Math.min(300,+$("maxN").value||100));
+    const t=await getJSON("/api/v3/ticker/24hr?type=MINI");
+    const s=t.filter(x=>x.symbol.endsWith("USDT")).map(x=>({b:x.symbol.slice(0,-4),q:+x.quoteVolume}))
+      .filter(x=>x.b&&!STABLE.has(x.b)&&!BADBASE.test(x.b)&&x.q>0).sort((a,b)=>b.q-a.q).slice(0,n).map(x=>x.b);
+    if(s.length)return{coins:s,src:s.length+" koin teramai"};
+  }catch(e){}
+  return{coins:manualList(),src:"daftar manual"};
 }
 const kl=raw=>raw.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],q:+x[7]}));
 async function analyse(coin,min,btcMap,minLiq,fee){
