@@ -371,6 +371,7 @@ function evalBar(d,i,minLiq,T=tf){
   if(r.liq!=null&&r.liq<minLiq)blk.push("likuiditas rendah");
   if(r.atrp>VOLMAX[T])blk.push("terlalu volatil");
   if(r.btcUp===false)blk.push("BTC harian sedang turun");
+  if(pct(lv.en,lv.sl)<1)blk.push("gerak harga terlalu kecil, kalah oleh biaya");
   if(pct(lv.en,lv.sl)>12)blk.push("cut loss terlalu jauh");
   return{s:Math.max(0,Math.min(100,s)),w,blk,lv};
 }
@@ -528,7 +529,7 @@ async function getJSON(path){
   let err;for(const b of REST){try{const r=await fetch(b+path);if(r.status===400)return null;if(r.ok)return r.json();err=r.status}catch(e){err=e}}
   throw err;
 }
-const BADBASE=/(UP|DOWN|BULL|BEAR)$|^(EUR|GBP|TRY|BRL|AUD|RUB|UAH|JPY|ARS|ZAR|PLN|RON|MXN|COP|CZK|IDR|NGN|USD1|XUSD|RLUSD|PYUSD|USDE|USDP|EURI|AEUR|PAXG|WBTC|WBETH|BFUSD)$/;
+const BADBASE=/(UP|DOWN|BULL|BEAR)$|^(RWUSD|USDS|USDD|FRAX|LUSD|GHO|CRVUSD|SUSD|USTC|USDX|EURC|GBP|TRY|BRL|AUD|RUB|UAH|JPY|ARS|ZAR|PLN|RON|MXN|COP|CZK|IDR|NGN|USD1|XUSD|RLUSD|PYUSD|USDE|USDP|EURI|AEUR|PAXG|WBTC|WBETH|BFUSD)$/;
 const manualList=()=>$("coins").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
 async function ajaibCoins(){
   store.set("src",$("src").value);store.set("maxN",$("maxN").value);
@@ -554,6 +555,8 @@ async function analyse(coin,min,btcMap,minLiq,fee,btcDay,btcDU){
   const[raw,hraw]=await Promise.all([getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=${tf}&limit=1000`),getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=${HTF[tf]}&limit=500`)]);
   if(!raw||raw.length<260||!hraw)return null;
   const d=indicators(kl(raw)).slice(0,-1),hk=kl(hraw).slice(0,-1);
+  /* stablecoin / koin terpatok (harga selalu dekat 1 dolar): tidak layak di-trading */
+  if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return null;
   enrich(d,hk,btcMap,tf,btcDU);
   const E=evalAll(d,minLiq),i=d.length-1,e=E[i],trBy={};
   for(const th of new Set([...TH,min]))trBy[th]=backtest(d,E,th,fee);
@@ -622,7 +625,7 @@ function renderStrong(){
 }
 
 /* ---------- jurnal sinyal & statistik ---------- */
-let J=[];try{J=JSON.parse(store.get("jurnal")||"[]")}catch(e){}
+let J=[];try{J=JSON.parse(store.get("jurnal")||"[]").filter(e=>pct(e.lv.en,e.lv.sl)>=1)}catch(e){}
 const LIVE=new Set(["waiting","open"]);
 const JLAB={waiting:"Menunggu harga masuk zona",open:"Posisi berjalan",loss:"Kena cut loss",tp1:"TP1, sisa ditutup impas",tp2:"Kena TP2",timeout:"Ditutup, waktu habis",expired:"Tidak terisi, batal"};
 function updateJournal(fee){
