@@ -223,7 +223,10 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:32px;display:fl
       <div class="f4" id="btStats"><div><b>–</b><span>Scan dulu</span></div></div>
       <div id="optBox"></div>
       <h3>Jurnal sinyal (paper trading)</h3>
+      <p class="note">Sinyal BUY aktif</p>
       <div class="f4" id="jStats"></div>
+      <p class="note">Sinyal tertahan karena strategi lemah (dipantau tanpa uang). Kalau hasilnya mulai positif, tandanya kondisi membaik.</p>
+      <div class="f4" id="jStatsH"></div>
       <details style="margin-top:8px"><summary>Riwayat sinyal</summary>
         <ul class="jl" id="jList"></ul>
         <div class="row"><button class="ghost" id="jCopy" type="button">Salin jurnal</button><button class="ghost" id="jClear" type="button">Hapus jurnal</button></div>
@@ -380,7 +383,7 @@ function simulate(d,i0,lv,fee){
   let f=-1;
   for(let j=i0;j<Math.min(i0+6,d.length);j++)if(d[j].l<=lv.en){f=j;break}
   if(f<0)return{state:i0+6<=d.length?"expired":"waiting",end:Math.min(i0+6,d.length)-1};
-  let half=false,stop=lv.sl,j=f;const cost=2*fee;
+  let half=false,stop=lv.sl,j=f;const cost=2*fee*100; /* fee = pecahan (0,002), hasil dalam persen */
   const R=x=>(x-lv.en)/lv.en*100;
   for(;j<Math.min(f+40,d.length);j++){
     const b=d[j];
@@ -475,14 +478,16 @@ function optimize(man){
 function applySignals(){
   const eff=thUsed()+M.adj,maxP=Math.max(1,+$("maxPos").value||2);
   for(const r of results){
-    r.held=[];r.sig=r.score>=eff?"BUY":r.score>=eff-15?"WATCH":"NONE";
+    r.held=[];r.shadow=false;r.sig=r.score>=eff?"BUY":r.score>=eff-15?"WATCH":"NONE";
     if(r.sig==="BUY"&&r.blk.length){r.sig="WATCH";r.held=r.blk.slice()}
     if(r.sig==="BUY"&&M.mode==="bahaya"){r.sig="WATCH";r.held.push("risiko makro tinggi")}
-    if(r.sig==="BUY"&&OPT&&OPT.weak){r.sig="WATCH";r.held.push("strategi sedang lemah di data terbaru")}
+    if(r.sig==="BUY"&&OPT&&OPT.weak){r.sig="WATCH";r.shadow=true;r.held.push("strategi sedang lemah di data terbaru")}
   }
   /* altcoin bergerak searah: batasi jumlah BUY sekaligus, ambil yang terbaik */
   const buys=results.filter(r=>r.sig==="BUY").sort((a,b)=>(b.score+(b.day||0))-(a.score+(a.day||0))||(b.st.avg||-99)-(a.st.avg||-99));
   buys.slice(maxP).forEach(r=>{r.sig="WATCH";r.held.push(`dibatasi maks. ${maxP} BUY sekaligus`)});
+  /* sinyal yang tertahan hanya karena strategi lemah: tetap dicatat di jurnal sebagai "tertahan", dengan batas jumlah yang sama */
+  results.filter(r=>r.shadow).sort((a,b)=>(b.score+(b.day||0))-(a.score+(a.day||0))||(b.st.avg||-99)-(a.st.avg||-99)).slice(maxP).forEach(r=>{r.shadow=false});
   $("nBuy").textContent=results.filter(r=>r.sig==="BUY").length;
   $("nWatch").textContent=results.filter(r=>r.sig==="WATCH").length;
   $("nAll").textContent=results.length;
@@ -636,9 +641,9 @@ function updateJournal(fee){
     const o=simulate(r.d,i0,e.lv,fee);e.state=o.state;if(o.pnl!=null){e.pnl=o.pnl;e.win=o.win}
   }
   for(const r of results){
-    if(r.sig!=="BUY")continue;
+    if(r.sig!=="BUY"&&!r.shadow)continue;
     if(J.some(e=>e.coin===r.coin&&e.tf===tf&&(e.t===r.t||LIVE.has(e.state))))continue;
-    J.unshift({coin:r.coin,tf,t:r.t,lv:r.lv,score:r.score,state:"waiting"});
+    J.unshift({coin:r.coin,tf,t:r.t,lv:r.lv,score:r.score,state:"waiting",held:r.sig!=="BUY"});
   }
   J=J.slice(0,200);store.set("jurnal",JSON.stringify(J));
 }
@@ -655,8 +660,9 @@ function renderStats(){
   $("nWr").textContent=bs.wr==null?"–":bs.wr.toFixed(0)+"%";
   $("nWrL").textContent=bs.n?`${bs.n} trade · ${sgn(bs.avg)}/trade`:"uji historis";
   const done=J.filter(e=>e.pnl!=null);
-  $("jStats").innerHTML=statFigs(stats(done));
-  $("jList").innerHTML=J.slice(0,15).map(e=>`<li><span><b>${esc(e.coin)}</b> · ${esc(e.tf)}<small>${new Date(e.t+TFMS[e.tf]).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})} WIB · entry ${fmt(e.lv.en)}</small></span><span style="text-align:right">${esc(JLAB[e.state]||e.state)}${e.pnl!=null?`<small style="color:${e.pnl>=0?"var(--up)":"var(--dn)"}">${sgn(e.pnl)}</small>`:""}</span></li>`).join("")||"<li>Belum ada sinyal BUY yang tercatat.</li>";
+  $("jStats").innerHTML=statFigs(stats(done.filter(e=>!e.held)));
+  $("jStatsH").innerHTML=statFigs(stats(done.filter(e=>e.held)));
+  $("jList").innerHTML=J.slice(0,15).map(e=>`<li><span><b>${esc(e.coin)}</b> · ${esc(e.tf)}${e.held?' <span class="badge b-WATCH">TERTAHAN</span>':""}<small>${new Date(e.t+TFMS[e.tf]).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})} WIB · entry ${fmt(e.lv.en)}</small></span><span style="text-align:right">${esc(JLAB[e.state]||e.state)}${e.pnl!=null?`<small style="color:${e.pnl>=0?"var(--up)":"var(--dn)"}">${sgn(e.pnl)}</small>`:""}</span></li>`).join("")||"<li>Belum ada sinyal yang tercatat.</li>";
 }
 
 /* ---------- tampilan ---------- */
@@ -756,8 +762,8 @@ $("scan").addEventListener("click",scan);
 $("strong").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
   const el=document.getElementById("c-"+b.dataset.go);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.animate&&el.animate([{boxShadow:"0 0 0 3px var(--ac)"},{boxShadow:"0 0 0 0 transparent"}],{duration:1600})}});
 $("jCopy").addEventListener("click",async()=>{
-  const head="koin,tf,waktu_sinyal_WIB,skor,entry_usdt,sl_usdt,tp1_usdt,tp2_usdt,status,hasil_pct";
-  const rows=J.map(e=>[e.coin,e.tf,new Date(e.t+TFMS[e.tf]).toLocaleString("sv-SE",{timeZone:"Asia/Jakarta"}),e.score,e.lv.en,e.lv.sl,e.lv.tp1,e.lv.tp2,e.state,e.pnl==null?"":e.pnl.toFixed(2)].join(","));
+  const head="koin,tf,waktu_sinyal_WIB,skor,entry_usdt,sl_usdt,tp1_usdt,tp2_usdt,status,hasil_pct,tertahan";
+  const rows=J.map(e=>[e.coin,e.tf,new Date(e.t+TFMS[e.tf]).toLocaleString("sv-SE",{timeZone:"Asia/Jakarta"}),e.score,e.lv.en,e.lv.sl,e.lv.tp1,e.lv.tp2,e.state,e.pnl==null?"":e.pnl.toFixed(2),e.held?"ya":"tidak"].join(","));
   const txt=[head,...rows].join("\n"),o=$("jOut");
   try{await navigator.clipboard.writeText(txt);$("jCopy").textContent="Tersalin ✓";setTimeout(()=>$("jCopy").textContent="Salin jurnal",2500)}
   catch(e){o.style.display="block";o.value=txt;o.focus();o.select()}
