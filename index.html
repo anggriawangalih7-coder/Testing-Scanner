@@ -189,6 +189,9 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:32px;display:fl
 .opt th{color:var(--mute);font:500 11px "IBM Plex Sans",sans-serif;text-align:left;padding:4px 6px}
 .opt td{padding:5px 6px;border-top:1px solid var(--ln);white-space:nowrap}
 .opt tr.sel1 td{background:#3ea6ff14}
+.lab td{white-space:normal;vertical-align:top;min-width:92px}.lab td:first-child{min-width:170px;font-family:"IBM Plex Sans",sans-serif}
+.labsum{border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.labsum.ok{background:var(--upbg)}.labsum.no{background:var(--dnbg)}
 </style>
   <aside class="side">
     <section class="pn" id="mac">
@@ -232,6 +235,15 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:32px;display:fl
         <div class="row"><button class="ghost" id="jCopy" type="button">Salin jurnal</button><button class="ghost" id="jClear" type="button">Hapus jurnal</button></div>
         <textarea id="jOut" readonly style="display:none;width:100%;min-height:120px;margin-top:8px;font-size:12px"></textarea>
       </details>
+    </section>
+
+    <section class="pn" id="labSec">
+      <h2>Lab strategi</h2>
+      <p class="note">Menguji 4 aturan masuk × 4 cara keluar di timeframe 4J dan harian (32 kombinasi) dengan biaya dari Pengaturan. Hanya kombinasi yang lolos semua syarat yang layak dilanjutkan ke uji jurnal: minimal 200 trade, rata-rata ≥ +0,3%/trade, profit factor ≥ 1,2, untung di data baru (≥ 30 trade), dan tetap untung tanpa 3 koin terbaiknya.</p>
+      <div class="row" style="margin-top:10px"><label class="note" style="margin:0">Jumlah koin <input id="labN" type="number" inputmode="numeric" min="10" max="150" step="10" value="60" style="width:80px"></label><button class="go" id="labRun" type="button" style="margin-left:0">Jalankan lab</button></div>
+      <p class="note" id="labMsg">Butuh sekitar 1–3 menit. Biarkan halaman tetap terbuka.</p>
+      <div id="labOut"></div>
+      <div class="row"><button class="ghost" id="labCopy" type="button">Salin hasil lab</button></div>
     </section>
 
     <section class="pn set">
@@ -399,7 +411,7 @@ function simulate(d,i0,lv,fee){
   const x=d[j-1].c;return{state:"timeout",win:half,pnl:(half?(R(lv.tp1)+R(x))/2:R(x))-cost,end:j-1};
 }
 const TH=[60,65,70,75,80];
-function evalAll(d,minLiq){const E=[];for(let i=210;i<d.length;i++)E[i]=evalBar(d,i,minLiq);return E}
+function evalAll(d,minLiq,T=tf){const E=[];for(let i=210;i<d.length;i++)E[i]=evalBar(d,i,minLiq,T);return E}
 function backtest(d,E,min,fee){
   const tr=[];let i=210;
   while(i<d.length-1){
@@ -665,6 +677,113 @@ function renderStats(){
   $("jList").innerHTML=J.slice(0,15).map(e=>`<li><span><b>${esc(e.coin)}</b> · ${esc(e.tf)}${e.held?' <span class="badge b-WATCH">TERTAHAN</span>':""}<small>${new Date(e.t+TFMS[e.tf]).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})} WIB · entry ${fmt(e.lv.en)}</small></span><span style="text-align:right">${esc(JLAB[e.state]||e.state)}${e.pnl!=null?`<small style="color:${e.pnl>=0?"var(--up)":"var(--dn)"}">${sgn(e.pnl)}</small>`:""}</span></li>`).join("")||"<li>Belum ada sinyal yang tercatat.</li>";
 }
 
+/* ---------- LAB STRATEGI: uji banyak aturan dengan backtest jujur yang sama ---------- */
+const LAB_ENTRY=[
+  {id:"E1",n:"Skor scanner ≥ 70",f:(d,i,E)=>E[i]&&E[i].s>=70&&!E[i].blk.length},
+  {id:"E2",n:"Pullback ke EMA20 dalam tren naik",f:(d,i)=>{const r=d[i];return r.c>r.e200&&r.e50>r.e200&&r.l<=r.e20&&r.c>r.e20&&r.rsi>=40&&r.rsi<=60}},
+  {id:"E3",n:"Breakout 20 candle + volume",f:(d,i)=>{const r=d[i];return r.c>r.hh&&r.vr>=1.5&&r.c>r.e200}},
+  {id:"E4",n:"Breakout 55 candle (trend following)",f:(d,i)=>d[i].c>d[i].hh55},
+];
+const LAB_EXIT=[
+  {id:"X1",n:"Jual 50% di 1,5R, sisa 3R"},
+  {id:"X2",n:"Target tetap 2R"},
+  {id:"X3",n:"Trailing stop 3 ATR"},
+  {id:"X4",n:"Ikuti tren, keluar bila tutup < EMA20"},
+];
+/* masuk di harga open candle berikutnya (order pasar), biaya beli+jual dipotong */
+function labSim(d,i,x,fee){
+  if(i+1>=d.length)return null;
+  const a=d[i].atr,en=d[i+1].o,cost=2*fee*100,R=p=>(p-en)/en*100;
+  let j=i+1;
+  if(x==="X1"||x==="X2"){
+    const sl=en-1.5*a,rk=en-sl,tp1=en+1.5*rk,tp2=en+(x==="X1"?3:2)*rk;let half=false,stop=sl;
+    for(;j<Math.min(i+41,d.length);j++){const b=d[j];
+      if(b.l<=stop){const x=Math.min(stop,b.o);return{pnl:(half?(R(tp1)+R(x))/2:R(x))-cost,end:j}}
+      if(x==="X2"){if(b.h>=tp2)return{pnl:R(tp2)-cost,end:j};continue}
+      if(!half&&b.h>=tp1){half=true;stop=en}
+      if(half&&b.h>=tp2)return{pnl:(R(tp1)+R(tp2))/2-cost,end:j};
+    }
+    if(j>=d.length)return null;const c=d[j-1].c;return{pnl:(half?(R(tp1)+R(c))/2:R(c))-cost,end:j-1};
+  }
+  if(x==="X3"){let stop=en-3*a,hh=en;
+    for(;j<Math.min(i+101,d.length);j++){const b=d[j];
+      if(b.l<=stop)return{pnl:R(Math.min(stop,b.o))-cost,end:j};
+      hh=Math.max(hh,b.h);stop=Math.max(stop,hh-3*b.atr);}
+    if(j>=d.length)return null;return{pnl:R(d[j-1].c)-cost,end:j-1};
+  }
+  const sl=en-2*a;
+  for(;j<Math.min(i+101,d.length);j++){const b=d[j];
+    if(b.l<=sl)return{pnl:R(Math.min(sl,b.o))-cost,end:j};
+    if(b.c<b.e20)return{pnl:R(b.c)-cost,end:j};}
+  if(j>=d.length)return null;return{pnl:R(d[j-1].c)-cost,end:j-1};
+}
+function labStats(tr){
+  const n=tr.length;if(!n)return{n:0,wr:null,avg:null,pf:null};
+  const w=tr.filter(x=>x.pnl>0),g=w.reduce((s,x)=>s+x.pnl,0),l=-tr.filter(x=>x.pnl<0).reduce((s,x)=>s+x.pnl,0);
+  return{n,wr:w.length/n*100,avg:tr.reduce((s,x)=>s+x.pnl,0)/n,pf:l?g/l:null};
+}
+let LAB=null,labRunning=false;
+async function runLab(){
+  if(labRunning)return;labRunning=true;const btn=$("labRun");btn.disabled=true;
+  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(150,+$("labN").value||60));
+  store.set("labN",N);
+  const prog=t=>{$("labMsg").textContent=t};
+  try{
+    prog("Mengambil daftar koin…");
+    const{coins}=await ajaibCoins();const list=coins.slice(0,N),out=[];
+    for(const T of["4h","1d"]){
+      let done=0;const data=[];
+      await pool(list,5,async c=>{
+        const raw=await getJSON(`/api/v3/klines?symbol=${c}USDT&interval=${T}&limit=1000`).catch(()=>null);
+        done++;prog(`Mengambil data ${T==="4h"?"4 jam":"harian"}: ${done}/${list.length} koin`);
+        if(!raw||raw.length<300)return;
+        const d=indicators(kl(raw)).slice(0,-1);
+        if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return;
+        for(let i=0;i<d.length;i++){let m=-Infinity;if(i>=55)for(let k=i-55;k<i;k++)m=Math.max(m,d[k].h);d[i].hh55=i>=55?m:Infinity}
+        enrich(d,[],new Map(),T,[]);
+        data.push({c,d,E:evalAll(d,minLiq,T),cut:Math.floor(210+(d.length-210)*.7)});
+      });
+      prog(`Menguji ${LAB_ENTRY.length*LAB_EXIT.length} kombinasi di ${T==="4h"?"4 jam":"harian"}…`);
+      await new Promise(r=>setTimeout(r,30));
+      for(const en of LAB_ENTRY)for(const ex of LAB_EXIT){
+        const tr=[];
+        for(const{c,d,E,cut}of data){let i=210;
+          while(i<d.length-1){
+            const liqOk=d[i].liq==null||d[i].liq>=minLiq;
+            if(liqOk&&en.f(d,i,E)){const o=labSim(d,i,ex.id,fee);if(o){tr.push({...o,c,is:i<cut});i=o.end+1;continue}}
+            i++;}
+        }
+        const byCoin={};for(const t of tr)byCoin[t.c]=(byCoin[t.c]||0)+t.pnl;
+        const top3=Object.entries(byCoin).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+        const all=labStats(tr),is=labStats(tr.filter(t=>t.is)),oos=labStats(tr.filter(t=>!t.is)),ex3=labStats(tr.filter(t=>!top3.includes(t.c)));
+        const why=[];
+        if(all.n<200)why.push("trade < 200");
+        if(!(all.avg>=0.3))why.push("rata-rata < +0,3%");
+        if(!(all.pf>=1.2))why.push("PF < 1,2");
+        if(oos.n<30)why.push("data baru < 30 trade");else if(!(oos.avg>0))why.push("rugi di data baru");
+        if(!(ex3.avg>0))why.push("bergantung 3 koin");
+        out.push({tf:T,en,ex,all,is,oos,ex3,pass:!why.length,why});
+      }
+    }
+    out.sort((a,b)=>(b.pass-a.pass)||((b.oos.avg??-99)>0)-((a.oos.avg??-99)>0)||(b.all.avg??-99)-(a.all.avg??-99));
+    LAB={rows:out,coins:list.length,at:new Date(),fee:fee*100};
+    renderLab();prog("");
+  }catch(e){prog("Gagal menjalankan lab. Cek koneksi lalu coba lagi.")}
+  labRunning=false;btn.disabled=false;
+}
+function renderLab(){
+  if(!LAB){$("labOut").innerHTML="";return}
+  const p=LAB.rows.filter(r=>r.pass),f=x=>x.n?`${x.n} · ${x.wr.toFixed(0)}% · <b class="${x.avg>=0?"up":"dn"}">${sgn(x.avg)}</b>`:"–";
+  const showAll=$("labAll")?.checked;
+  const rows=showAll?LAB.rows:LAB.rows.slice(0,8);
+  $("labOut").innerHTML=`<div class="labsum ${p.length?"ok":"no"}">${p.length?`<b>${p.length} kombinasi lolos semua syarat.</b> Jangan langsung pakai uang: dengan ${LAB.rows.length} kombinasi diuji, 1–2 bisa lolos karena kebetulan. Langkah berikutnya: uji ke depan di jurnal minimal 30 sinyal.`:`<b>Belum ada kombinasi yang lolos.</b> Tidak ditemukan keunggulan yang meyakinkan setelah biaya ${LAB.fee.toFixed(2)}% per transaksi. Lebih aman tidak trading aktif dengan aturan-aturan ini.`}</div>
+  <div class="scroll"><table class="opt lab"><tr><th>Strategi</th><th>Semua data</th><th>PF</th><th>Data baru 30%</th><th>Tanpa 3 koin terbaik</th><th>Status</th></tr>
+  ${rows.map(r=>`<tr${r.pass?' class="sel1"':""}><td><b>${r.tf==="4h"?"4J":"Harian"}</b> · ${esc(r.en.n)}<br><span class="mu">${esc(r.ex.n)}</span></td><td>${f(r.all)}</td><td>${r.all.pf==null?"–":r.all.pf.toFixed(2)}</td><td>${f(r.oos)}</td><td>${r.ex3.n?`<b class="${r.ex3.avg>=0?"up":"dn"}">${sgn(r.ex3.avg)}</b>`:"–"}</td><td>${r.pass?'<b class="up">Lolos</b>':`<span class="dn">${esc(r.why.join(", "))}</span>`}</td></tr>`).join("")}
+  </table></div>
+  <label class="note" style="display:flex;gap:8px;align-items:center"><input id="labAll" type="checkbox" ${showAll?"checked":""} style="width:20px;min-height:20px;margin:0">Tampilkan semua ${LAB.rows.length} kombinasi</label>
+  <p class="note">Diuji ${LAB.coins} koin teramai · ${LAB.at.toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · format: trade · win rate · rata-rata/trade setelah biaya.</p>`;
+}
+
 /* ---------- tampilan ---------- */
 function status(r,px){
   const v=r.lv;
@@ -772,6 +891,16 @@ let clr=0;$("jClear").addEventListener("click",()=>{const b=$("jClear");
   if(Date.now()-clr<4000){J=[];store.set("jurnal","[]");renderStats();b.textContent="Hapus jurnal";clr=0;return}
   clr=Date.now();b.textContent="Ketuk lagi untuk menghapus";setTimeout(()=>{b.textContent="Hapus jurnal"},4000)});
 renderStats();
+$("labN").value=store.get("labN")||"60";
+$("labRun").addEventListener("click",runLab);
+$("labOut").addEventListener("change",e=>{if(e.target.id==="labAll")renderLab()});
+$("labCopy").addEventListener("click",async()=>{
+  if(!LAB){$("labMsg").textContent="Jalankan lab dulu.";return}
+  const s=x=>x.n?`${x.n}|${x.wr.toFixed(0)}%|${x.avg.toFixed(2)}%`:"-";
+  const txt=["tf,masuk,keluar,semua(n|wr|avg),pf,data_baru,tanpa3koin,status",...LAB.rows.map(r=>[r.tf,r.en.id,r.ex.id,s(r.all),r.all.pf==null?"-":r.all.pf.toFixed(2),s(r.oos),r.ex3.n?r.ex3.avg.toFixed(2)+"%":"-",r.pass?"LOLOS":r.why.join("; ")].join(","))].join("\n");
+  try{await navigator.clipboard.writeText(txt);$("labCopy").textContent="Tersalin ✓";setTimeout(()=>$("labCopy").textContent="Salin hasil lab",2500)}
+  catch(e){const o=$("jOut");o.style.display="block";o.value=txt;o.select()}
+});
 const fixTop=()=>{document.querySelector(".tool").style.top=document.querySelector(".top").offsetHeight+"px"};fixTop();addEventListener("resize",fixTop);
 CUR=store.get("cur")||"idr";
 const setCur=()=>{[...$("cur").children].forEach(b=>b.classList.toggle("on",b.dataset.v===CUR));if(results.length){render();renderTape()}};setCur();
