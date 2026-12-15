@@ -99,7 +99,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--ac)}
     <div class="tile"><span>Win rate strategi</span><b id="nWr">–</b><small id="nWrL">uji historis</small></div>
   </div>
   <div class="tool" data-view="sinyal">
-    <div class="seg" id="mode" aria-label="Strategi"><button data-v="trend">Trend harian</button><button data-v="swing">Swing</button></div>
+    <div class="seg" id="mode" aria-label="Strategi"><button data-v="trend">Spot</button><button data-v="futures">Futures</button><button data-v="swing">Swing</button></div>
     <div class="seg" id="tf" aria-label="Timeframe"><button data-v="1h">1J</button><button data-v="4h" class="on">4J</button><button data-v="1d">1H</button></div>
     <div class="seg" id="cur" aria-label="Mata uang"><button data-v="idr">Rp</button><button data-v="usdt">USDT</button><button data-v="both">Dua</button></div>
     <select id="flt" aria-label="Filter"><option value="act">BUY + Pantau</option><option value="buy">BUY saja</option><option value="all">Semua koin</option></select>
@@ -334,6 +334,9 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
         <label>Daftar manual, pisahkan koma<textarea id="coins"></textarea></label>
         <label>Kurs manual Rp/USDT (kosongkan = otomatis)<input id="rateMan" type="number" inputmode="decimal" placeholder="mis. 16850"></label>
         <label>Likuiditas min. 24 jam (USD)<input id="minLiq" type="number" inputmode="numeric" step="100000" min="0" value="1000000"></label>
+        <p class="note" style="margin-top:16px"><b>Khusus mode Futures</b></p>
+        <label>Leverage yang dipakai (otomatis diturunkan bila melebihi batas aman)<input id="lev" type="number" inputmode="numeric" min="1" max="10" value="3"></label>
+        <p class="note">Leverage tidak menambah profit bila risiko per trade tetap. Leverage hanya mengurangi margin yang terkunci. Sinyal SHORT tidak disediakan karena tidak lolos Lab futures.</p>
         <p class="note" style="margin-top:16px"><b>Khusus mode Swing</b></p>
         <label style="display:flex;gap:8px;align-items:center"><input id="auto" type="checkbox" checked style="width:22px;min-height:22px;margin:0">Pilih skor minimal terbaik otomatis (uji walk-forward)</label>
         <label>Skor min. BUY manual (dipakai bila otomatis dimatikan)<input id="minS" type="number" value="70" min="30" max="100"></label>
@@ -579,7 +582,7 @@ function optimize(man){
   OPT={th:best.th,rows,weak:best.oos.n>=10&&best.oos.avg<=0};
 }
 function applySignals(){
-  if(MODE==="trend"){trendCounts();return}
+  if(MODE!=="swing"){trendCounts();return}
   const eff=thUsed()+M.adj,maxP=Math.max(1,+$("maxPos").value||2);
   for(const r of results){
     r.held=[];r.shadow=false;r.sig=r.score>=eff?"BUY":r.score>=eff-15?"WATCH":"NONE";
@@ -689,7 +692,7 @@ async function pool(items,n,fn){
 }
 
 async function scan(){
-  if(MODE==="trend")return scanTrend();
+  if(MODE!=="swing")return scanTrend();
   if(scanning)return;scanning=true;$("scan").disabled=true;$("scan").textContent="Scanning…";$("bar").style.width="0";
   const min=+$("minS").value||70;store.set("minS",min);store.set("coins",$("coins").value);
   const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0;
@@ -764,7 +767,7 @@ const fig=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
 const sgn=x=>(x>=0?"+":"")+x.toFixed(2)+"%";
 function statFigs(s){return fig(s.n,"trade")+fig(s.wr==null?"–":s.wr.toFixed(0)+"%","win rate")+fig(s.avg==null?"–":sgn(s.avg),"rata-rata/trade")+fig(s.pf==null?"–":s.pf.toFixed(2),"profit factor")}
 function renderStats(){
-  if(MODE==="trend")renderTrendStats();else{
+  if(MODE!=="swing")renderTrendStats();else{
   const bs=stats(results.flatMap(r=>r.tr));
   if(OPT){const f=x=>x.n?`${x.n} · ${x.wr.toFixed(0)}% · <b class="${x.avg>=0?"up":"dn"}">${sgn(x.avg)}</b>`:"–";
     $("optBox").innerHTML=`<h3>Uji walk-forward (trade · win rate · rata-rata)</h3>
@@ -773,7 +776,7 @@ function renderStats(){
   $("btStats").innerHTML=statFigs(bs);
   $("nWr").textContent=bs.wr==null?"–":bs.wr.toFixed(0)+"%";
   $("nWrL").textContent=bs.n?`${bs.n} trade · ${sgn(bs.avg)}/trade`:"uji historis";}
-  const mJ=J.filter(e=>MODE==="trend"?e.tf==="trend":e.tf!=="trend"),done=mJ.filter(e=>e.pnl!=null);
+  const mJ=J.filter(e=>MODE!=="swing"?e.tf==="trend":e.tf!=="trend"),done=mJ.filter(e=>e.pnl!=null);
   $("jStats").innerHTML=statFigs(stats(done.filter(e=>!e.held)));
   $("jStatsH").innerHTML=statFigs(stats(done.filter(e=>e.held)));
   $("jList").innerHTML=mJ.slice(0,15).map(e=>`<li><span><b>${esc(e.coin)}</b> · ${esc(e.tf)}${e.held?' <span class="badge b-WATCH">TERTAHAN</span>':""}<small>${new Date(e.t+TFMS[e.tf]).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"})} WIB · entry ${fmt(e.lv.en)}</small></span><span style="text-align:right">${esc(JLAB[e.state]||e.state)}${e.pnl!=null?`<small style="color:${e.pnl>=0?"var(--up)":"var(--dn)"}">${sgn(e.pnl)}</small>`:""}</span></li>`).join("")||"<li>Belum ada sinyal yang tercatat.</li>";
@@ -909,14 +912,14 @@ function tExit(d,i0,sl){
   }
   return null;
 }
-function tSim(d,minLiq,fee){
+function tSim(d,minLiq,fee,fund=0){
   const tr=[],cost=2*fee*100;let i=210,state={type:"NONE"};
   while(i<d.length){
     if(!tSig(d,i,minLiq)){i++;continue}
     if(i===d.length-1){state={type:"BUY",i};break}
     const en=d[i+1].o,sl=en-2*d[i].atr,x=tExit(d,i+1,sl);
     if(!x){state={type:"HOLD",i,en,sl,t:d[i+1].t};break}
-    const pnl=(x.px-en)/en*100-cost;
+    const pnl=(x.px-en)/en*100-cost-fund*3*(x.end-i);
     tr.push({pnl,win:pnl>0,i,t:d[i].t,end:x.end});
     if(x.end===d.length-1){state={type:"JUAL",en,px:x.px,why:x.why,pnl,t:d[i+1].t};break}
     i=x.end+1;
@@ -934,7 +937,7 @@ async function scanTrend(){
     const all=kl(raw),d=closed(indicators(all));
     if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return null;
     addHH55(d);enrich(d,[],new Map(),"1d",[]);
-    const{tr,state}=tSim(d,minLiq,fee),L=d[d.length-1];
+    const{tr,state}=tSim(d,minLiq,fee,MODE==="futures"?Math.max(0,+$("flFund").value||0):0),L=d[d.length-1];
     const lk=all[all.length-1],ref=lk.ct>=Date.now()?lk.o:lk.c;  /* harga buka hari ini = acuan beli */
     const st={...state};
     if(st.type==="BUY"){st.en=ref;st.sl=ref-2*L.atr}
@@ -986,18 +989,28 @@ function tChart(r,lines){
   <div class="ln now" data-now style="top:${Math.min(100,Math.max(0,y(live[r.coin]?.p??r.close))).toFixed(2)}%"><span>sekarang</span></div></div>
   <div class="note" style="margin-top:-4px">Garis kuning putus-putus = EMA20 (garis jual). 120 hari terakhir.</div>`;
 }
+/* leverage aman: harga likuidasi minimal 2x lebih jauh dari stop loss. Risiko per trade tetap dari Pengaturan. */
+function futCalc(en,sl){
+  const sd=(en-sl)/en,mm=.005,safe=Math.max(1,Math.min(10,Math.floor(1/(2*sd+mm)))),L=Math.max(1,Math.min(safe,+$("lev").value||3));
+  const n=riskSize(en,sl),fullN=(+$("modal").value||0)*(+$("riskP").value||1)/100/sd;
+  return{safe,L,n:fullN||null,m:fullN?fullN/L:null,liq:en*(1-1/L+mm)};
+}
 function trendCard(r){
   const s=r.st,px=live[r.coin]?.p??r.close,ok=TREND&&TREND.pass,c24=live[r.coin]?.chg??r.chg,S=r.stc;
   const pos=POS.find(p=>p.coin===r.coin);
   let badge,head,rows,lines,act="";
   if(s.type==="BUY"){
-    const sz=riskSize(s.en,s.sl);
-    badge=ok?'<span class="badge b-BUY">BUY</span>':'<span class="badge b-WATCH">BUY DITAHAN</span>';
+    const sz=riskSize(s.en,s.sl);lines=[["sl",s.sl,"CL"],["tp",s.en,MODE==="futures"?"ENTRY":"BELI"]];
+    const BL=MODE==="futures"?"LONG":"BUY";
+    badge=ok?`<span class="badge b-BUY">${BL}</span>`:`<span class="badge b-WATCH">${BL} DITAHAN</span>`;
     const age=Math.max(0,(Date.now()-(r.t+864e5))/36e5),far=px>s.en*1.03;
-    head=ok?`<div class="st ok">Breakout 55 hari. Beli hari ini di sekitar harga buka (sinyal ${age<1?"baru saja":Math.floor(age)+" jam lalu"}).</div>${far?`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Harga sudah ${pct(px,s.en).toFixed(1)}% di atas harga buka. Risiko jadi lebih besar dari hitungan; lewati atau kecilkan ukuran.</div>`:""}`:`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Strategi sedang tidak lolos uji (${esc(TREND?TREND.why.join(", "):"")}). Jangan beli dulu.</div>`;
+    head=ok?`<div class="st ok">Breakout 55 hari. ${MODE==="futures"?"Buka LONG":"Beli"} hari ini di sekitar harga buka (sinyal ${age<1?"baru saja":Math.floor(age)+" jam lalu"}).</div>${far?`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Harga sudah ${pct(px,s.en).toFixed(1)}% di atas harga buka. Risiko jadi lebih besar dari hitungan; lewati atau kecilkan ukuran.</div>`:""}`:`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Strategi sedang tidak lolos uji (${esc(TREND?TREND.why.join(", "):"")}). Jangan beli dulu.</div>`;
     rows=[["Beli di sekitar",fmt(s.en),""],["Cut loss",fmt(s.sl),`${pct(s.sl,s.en).toFixed(1)}%`,"dn"],["Jual (ambil profit)","bila harian tutup di bawah EMA20","EMA20 kini "+fmt(r.e20),"t"],["Ukuran posisi",sz?fmtR(sz):"isi modal di Pengaturan","risiko "+(+$("riskP").value||1)+"% modal"]];
-    lines=[["sl",s.sl,"CL"],["tp",s.en,"BELI"]];
-    act=pos?'<div class="note up"><svg class="ic"><use href="#i-check"/></svg> Sudah ada di Posisi saya</div>':`<button class="go buyb" data-buy="${esc(r.coin)}" type="button">Saya sudah beli</button>`;
+    if(MODE==="futures"){const F=futCalc(s.en,s.sl);
+      rows=[["Arah","LONG","entry di sekitar "+fmt(s.en),"up"],["Stop loss",fmt(s.sl),`${pct(s.sl,s.en).toFixed(1)}%`,"dn"],["Take profit","tutup posisi bila harian tutup di bawah EMA20","EMA20 kini "+fmt(r.e20),"t"],
+        ["Leverage",F.L+"x",`maks. aman ${F.safe}x · isolated`,F.L>F.safe?"dn":""],["Margin",F.m?fmtR(F.m):"isi modal","nilai posisi "+(F.n?fmtR(F.n):"–")],["Likuidasi ±",fmt(F.liq),`${pct(F.liq,s.en).toFixed(1)}% · jauh di bawah SL`,"dn"]];
+      lines.push(["sl",F.liq,"LIQ"])}
+    act=pos?'<div class="note up"><svg class="ic"><use href="#i-check"/></svg> Sudah ada di Posisi saya</div>':`<button class="go buyb" data-buy="${esc(r.coin)}" type="button">${MODE==="futures"?"Saya sudah buka LONG":"Saya sudah beli"}</button>`;
   }else if(s.type==="HOLD"){
     const pl=pct(px,s.en),hit=px<=s.sl;
     badge='<span class="badge b-WATCH">TAHAN</span>';
@@ -1005,8 +1018,8 @@ function trendCard(r){
     rows=[["Masuk strategi",fmt(s.en),`<span class="${pl>=0?"up":"dn"}">${pl>=0?"+":""}${pl.toFixed(1)}%</span>`],["Cut loss",fmt(s.sl),"","dn"],["Jual bila tutup <",fmt(r.e20),"EMA20"],["Sisa jarak ke jual",`${pct(r.e20,px).toFixed(1)}%`,""]];
     lines=[["sl",s.sl,"CL"],["tp",s.en,"MASUK"]];
   }else if(s.type==="JUAL"){
-    badge='<span class="badge" style="background:var(--dnbg);color:var(--dn)">JUAL</span>';
-    head=`<div class="st bad">Sinyal jual: ${esc(s.why)}. Kalau Anda memegang koin ini, jual sekarang.</div>`;
+    badge=`<span class="badge" style="background:var(--dnbg);color:var(--dn)">${MODE==="futures"?"TUTUP":"JUAL"}</span>`;
+    head=`<div class="st bad">Sinyal jual: ${esc(s.why)}. ${MODE==="futures"?"Kalau Anda punya posisi LONG di koin ini, tutup sekarang.":"Kalau Anda memegang koin ini, jual sekarang."}</div>`;
     rows=[["Masuk strategi",fmt(s.en),""],["Keluar di",fmt(s.px),`<span class="${s.pnl>=0?"up":"dn"}">${sgn(s.pnl)}</span>`],["EMA20",fmt(r.e20),""],["Breakout berikutnya",">"+fmt(r.hh55),""]];
     lines=[["tp",r.hh55,"BREAKOUT"]];
   }else{
@@ -1017,7 +1030,7 @@ function trendCard(r){
   }
   return`<article class="c ${s.type==="BUY"&&ok?"BUY":s.type==="NONE"?"":"WATCH"}" id="c-${esc(r.coin)}">
   <div class="hd"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
-  <div class="nm"><h2>${esc(r.coin)} ${badge}</h2><small>${esc(r.coin)}/USDT · Trend harian</small></div></div>
+  <div class="nm"><h2>${esc(r.coin)} ${badge}</h2><small>${esc(r.coin)}/USDT · ${MODE==="futures"?"Futures · LONG saja":"Trend harian"}</small></div></div>
   <div class="pr"><div class="px n" data-px>${bigPx(px)}</div>${chgHTML(c24)}</div>
   ${head}${tChart(r,lines)}
   <div class="lvl">${rows.map(([a,b,c,k])=>`<div><small>${a}</small><b class="${k||""}">${b}</b><em>${c||""}</em></div>`).join("")}</div>
@@ -1052,7 +1065,7 @@ function posStatus(p){
 function renderPos(){
   const box=$("posBox");if(!box)return;
   navBadges();
-  if(MODE!=="trend"){box.innerHTML=`<div class="sh"><h2>Posisi saya</h2></div><p class="note">Pelacakan posisi tersedia di mode <b>Trend harian</b>, strategi yang lolos uji. Pilih mode itu di tab Sinyal.</p>`;return}
+  if(MODE==="swing"){box.innerHTML=`<div class="sh"><h2>Posisi saya</h2></div><p class="note">Pelacakan posisi tersedia di mode <b>Trend harian</b>, strategi yang lolos uji. Pilih mode itu di tab Sinyal.</p>`;return}
   if(!POS.length){box.innerHTML=`<div class="sh"><h2>Posisi saya</h2></div><p class="note">Belum ada. Ketuk "Saya sudah beli" di kartu BUY, lalu scanner memberi tahu kapan jual dan kapan cut loss.</p>`;return}
   box.innerHTML=`<div class="sh"><h2>Posisi saya</h2><span class="cnt">${POS.length}</span></div><div class="sk">${POS.map((p,k)=>{const s=posStatus(p),pl=s.px?pct(s.px,p.en):null;
     return`<div class="sc2" style="cursor:default"><div class="s1"><b>${esc(p.coin)}</b><span>beli ${new Date(p.t).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></div>
@@ -1076,11 +1089,12 @@ function renderTrendStats(){
 function setMode(m){
   MODE=m;store.set("mode",m);
   [...$("mode").children].forEach(b=>b.classList.toggle("on",b.dataset.v===m));
-  $("tf").style.display=m==="trend"?"none":"";
-  $("strong").style.display=m==="trend"?"none":"";
-  $("tBuyL").textContent=m==="trend"?"Sinyal BUY":"Sinyal BUY";
-  $("tWatchL").textContent=m==="trend"?"Sinyal JUAL":"Pantau";
-  const o=$("flt").options;o[0].text=m==="trend"?"BUY + TAHAN + JUAL":"BUY + Pantau";
+  const T=m!=="swing";
+  $("tf").style.display=T?"none":"";
+  $("strong").style.display=T?"none":"";
+  $("tBuyL").textContent=m==="futures"?"Sinyal LONG":"Sinyal BUY";
+  $("tWatchL").textContent=m==="futures"?"Tutup posisi":T?"Sinyal JUAL":"Pantau";
+  const o=$("flt").options;o[0].text=m==="futures"?"LONG + TAHAN + TUTUP":T?"BUY + TAHAN + JUAL":"BUY + Pantau";o[1].text=m==="futures"?"LONG saja":"BUY saja";
   results=[];$("list").innerHTML='<div class="empty">Memindai pasar…</div>';
   OPT=null;TREND=null;renderStats();renderPos();
 }
@@ -1322,8 +1336,8 @@ function card(r){
 function shown(){const f=$("flt").value;return results.filter(r=>f==="all"||(f==="buy"?r.sig==="BUY":r.sig!=="NONE"))}
 function navBadges(){
   const b=$("nbS"),p=$("nbP");if(!b)return;
-  const n=results.length?(MODE==="trend"?(TREND&&TREND.pass?results.filter(r=>r.st&&r.st.type==="BUY").length:0):results.filter(r=>r.sig==="BUY").length):0;
-  b.textContent=n||"";p.textContent=MODE==="trend"&&POS.length?POS.length:"";
+  const n=results.length?(MODE!=="swing"?(TREND&&TREND.pass?results.filter(r=>r.st&&r.st.type==="BUY").length:0):results.filter(r=>r.sig==="BUY").length):0;
+  b.textContent=n||"";p.textContent=MODE!=="swing"&&POS.length?POS.length:"";
 }
 const VIEWS=["sinyal","posisi","pasar","statistik","lab","atur"];
 function go(v,push){if(!VIEWS.includes(v))v="sinyal";document.body.dataset.v=v;
@@ -1332,7 +1346,7 @@ function go(v,push){if(!VIEWS.includes(v))v="sinyal";document.body.dataset.v=v;
   if(push)scrollTo(0,0)}
 function render(){
   navBadges();
-  if(MODE==="trend")return renderTrend();
+  if(MODE!=="swing")return renderTrend();
   renderStrong();
   const s=shown();
   $("list").innerHTML=s.length?s.map(card).join(""):'<div class="empty">Belum ada koin yang lolos filter saat ini.<br>Pilih "Semua koin" untuk melihat semuanya, atau tunggu scan berikutnya.</div>';
@@ -1342,7 +1356,7 @@ function tick(coin,p,o){
   const c=live[coin].chg,cs=c==null?"":(c>=0?"+":"")+c.toFixed(2)+"%";
   const tp=document.getElementById("tp-"+coin);
   if(tp){tp.querySelector("b").textContent=fmt(p);const e=tp.querySelector("i");e.textContent=cs;e.className=c>=0?"up":"dn"}
-  if(MODE==="trend")return tickTrend(coin,p);
+  if(MODE!=="swing")return tickTrend(coin,p);
   const r=results.find(x=>x.coin===coin),el=document.getElementById("c-"+coin);if(!r||!el)return;
   const pe=el.querySelector("[data-px]");pe.innerHTML=bigPx(p);
   pe.className="px n "+(prev==null?"":p>prev?"u":p<prev?"d":"");
@@ -1385,7 +1399,8 @@ let clr=0;$("jClear").addEventListener("click",()=>{const b=$("jClear");
   if(Date.now()-clr<4000){J=[];store.set("jurnal","[]");renderStats();b.textContent="Hapus jurnal";clr=0;return}
   clr=Date.now();b.textContent="Ketuk lagi untuk menghapus";setTimeout(()=>{b.textContent="Hapus jurnal"},4000)});
 $("modal").value=store.get("modal")||"";$("riskP").value=store.get("riskP")||"1";
-for(const id of["modal","riskP"])$(id).addEventListener("change",()=>{store.set(id,$(id).value);if(results.length)render()});
+$("lev").value=store.get("lev")||"3";
+for(const id of["modal","riskP","lev"])$(id).addEventListener("change",()=>{store.set(id,$(id).value);if(results.length)render()});
 $("mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.v===MODE)return;clearTimeout(timer);setMode(b.dataset.v);scan()});
 $("list").addEventListener("click",e=>{const b=e.target.closest("[data-buy]");if(!b)return;
   const r=results.find(x=>x.coin===b.dataset.buy);if(!r)return;const en=live[r.coin]?.p??r.st.en;
