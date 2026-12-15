@@ -1,0 +1,44 @@
+name: Notifikasi scanner
+
+on:
+  schedule:
+    - cron: "10 0 * * *"
+    - cron: "7 0,4,8,12,16,20 * * *"
+  workflow_dispatch:
+    inputs:
+      strategi:
+        description: "Robot yang dites"
+        type: choice
+        options: [trend, swing]
+        default: trend
+      test:
+        description: "Kirim notifikasi tes"
+        type: boolean
+        default: true
+
+jobs:
+  scan:
+    if: ${{ !(github.event.schedule == '7 0,4,8,12,16,20 * * *' && vars.SWING_NOTIF == 'off') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python notifier.py
+        env:
+          STRATEGI: ${{ github.event.schedule == '7 0,4,8,12,16,20 * * *' && 'swing' || (github.event.inputs.strategi || 'trend') }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST: ${{ github.event.inputs.test }}
+          MODAL: ${{ vars.MODAL }}
+          RISK_PCT: ${{ vars.RISK_PCT }}
+          LEVERAGE: ${{ vars.LEVERAGE }}
+          FED: ${{ vars.FED }}
+          POL: ${{ vars.POL }}
+          MAX_COINS: ${{ vars.MAX_COINS }}
+          FEE: ${{ vars.FEE }}
+          MIN_LIQ: ${{ vars.MIN_LIQ }}
+          MAX_POS: ${{ vars.MAX_POS }}
+          SCANNER_URL: ${{ vars.SCANNER_URL }}
