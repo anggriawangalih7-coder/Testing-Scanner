@@ -314,6 +314,15 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
       <div class="row"><button class="ghost" id="robCopy" type="button">Salin hasil uji</button></div>
     </section>
 
+    <section class="pn" id="flSec" data-view="lab">
+      <h2>Lab futures: long & short</h2>
+      <p class="note">Menguji sinyal LONG (dengan biaya funding) dan SHORT di 4J dan harian, 16 kombinasi, dengan syarat lolos yang sama seperti Lab. Mode futures hanya layak dibuat untuk kombinasi yang lolos.</p>
+      <div class="row" style="margin-top:12px"><label class="note" style="margin:0">Funding per 8 jam (%) <input id="flFund" type="number" inputmode="decimal" step="0.005" min="0" value="0.01" style="width:90px"></label><button class="go" id="flRun" type="button" style="margin-left:0"><svg class="ic"><use href="#i-play"/></svg>Jalankan Lab futures</button></div>
+      <p class="note" id="flMsg">Memakai jumlah koin dan biaya yang sama dengan Lab. Butuh sekitar 1–3 menit.</p>
+      <div id="flOut"></div>
+      <div class="row"><button class="ghost" id="flCopy" type="button">Salin hasil Lab futures</button></div>
+    </section>
+
     <div class="vh" data-view="atur"><h1>Pengaturan</h1><p>Modal, risiko, biaya, dan daftar koin.</p></div>
     <section class="pn set" id="setSec" data-view="atur">
       <details open><summary>Pengaturan</summary>
@@ -1173,6 +1182,89 @@ function renderRobust(){
   <p class="note">${R.coins} koin · ${R.at.toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}. Catatan: koin dipilih dari yang teramai <i>saat ini</i>, jadi koin yang dulu ramai lalu jatuh tidak ikut diuji. Hasil nyata cenderung sedikit lebih buruk.</p>`;
 }
 
+/* ---------- LAB FUTURES: long & short, biaya funding ikut dihitung ---------- */
+const FL_ENTRY=[
+  {id:"L20",dir:1,n:"LONG breakout 20 + volume",f:r=>r.c>r.hh&&r.vr>=1.5&&r.c>r.e200},
+  {id:"L55",dir:1,n:"LONG breakout 55",f:r=>r.c>r.hh55},
+  {id:"S20",dir:-1,n:"SHORT breakdown 20 + volume",f:r=>r.c<r.ll20&&r.vr>=1.5&&r.c<r.e200},
+  {id:"S55",dir:-1,n:"SHORT breakdown 55",f:r=>r.c<r.ll55},
+];
+const FL_EXIT=[{id:"X3",n:"Trailing stop 3 ATR"},{id:"X4",n:"Keluar saat tutup melewati EMA20"}];
+/* posisi dibuka di open candle i+1. dir 1 = long, -1 = short. funding = % per 8 jam, dibebankan ke posisi (asumsi konservatif) */
+function fSim(d,i,dir,x,fee,fund,msBar){
+  if(i+1>=d.length)return null;
+  const a=d[i].atr,en=d[i+1].o,R=p=>dir*(p-en)/en*100;let j=i+1,out=null;
+  if(x==="X4"){const sl=en-dir*2*a;
+    for(;j<Math.min(i+101,d.length);j++){const b=d[j];
+      if(dir>0?b.l<=sl:b.h>=sl){out=dir>0?Math.min(sl,b.o):Math.max(sl,b.o);break}
+      if(dir>0?b.c<b.e20:b.c>b.e20){out=b.c;break}}
+  }else{let stop=en-dir*3*a,ex=en;
+    for(;j<Math.min(i+101,d.length);j++){const b=d[j];
+      if(dir>0?b.l<=stop:b.h>=stop){out=dir>0?Math.min(stop,b.o):Math.max(stop,b.o);break}
+      if(dir>0){ex=Math.max(ex,b.h);stop=Math.max(stop,ex-3*b.atr)}else{ex=Math.min(ex,b.l);stop=Math.min(stop,ex+3*b.atr)}}
+  }
+  if(out==null){if(j>=d.length)return null;j--;out=d[j].c}
+  const days=(j-i)*msBar/864e5,fc=fund*3*days;
+  return{pnl:R(out)-2*fee*100-fc,raw:R(out)-2*fee*100,fc,end:j};
+}
+let FLAB=null,flRunning=false;
+async function runFutLab(){
+  if(flRunning)return;flRunning=true;$("flRun").disabled=true;
+  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(150,+$("labN").value||60)),fund=Math.max(0,+$("flFund").value||0);
+  store.set("flFund",$("flFund").value);const msg=t=>{$("flMsg").textContent=t};
+  try{
+    msg("Mengambil daftar koin…");
+    const{coins}=await ajaibCoins(),list=coins.slice(0,N),rows=[];
+    for(const T of["4h","1d"]){
+      let done=0;const data=[];
+      await pool(list,5,async c=>{
+        const raw=await getJSON(`/api/v3/klines?symbol=${c}USDT&interval=${T}&limit=1000`).catch(()=>null);
+        done++;msg(`Mengambil data ${T==="4h"?"4 jam":"harian"}: ${done}/${list.length} koin`);
+        if(!raw||raw.length<300)return;
+        const d=closed(indicators(kl(raw)));
+        if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return;
+        for(let i=0;i<d.length;i++){let h=-Infinity,l=Infinity,l2=Infinity;
+          if(i>=55)for(let k=i-55;k<i;k++){h=Math.max(h,d[k].h);l=Math.min(l,d[k].l)}
+          if(i>=20)for(let k=i-20;k<i;k++)l2=Math.min(l2,d[k].l);
+          d[i].hh55=i>=55?h:Infinity;d[i].ll55=i>=55?l:-Infinity;d[i].ll20=i>=20?l2:-Infinity}
+        enrich(d,[],new Map(),T,[]);data.push({c,d});
+      });
+      if(!data.length)continue;
+      const t0=Math.min(...data.map(x=>x.d[Math.min(210,x.d.length-1)].t)),t1=Math.max(...data.map(x=>x.d[x.d.length-1].t)),cutT=t0+(t1-t0)*.7;
+      msg(`Menguji ${FL_ENTRY.length*FL_EXIT.length} kombinasi di ${T==="4h"?"4 jam":"harian"}…`);await new Promise(r=>setTimeout(r,30));
+      for(const en of FL_ENTRY)for(const ex of FL_EXIT){
+        const tr=[];
+        for(const{c,d}of data){let i=210;
+          while(i<d.length-1){const r=d[i];
+            if((r.liq==null||r.liq>=minLiq)&&en.f(r)){const o=fSim(d,i,en.dir,ex.id,fee,fund,TFMS[T]);if(o){tr.push({...o,c,is:r.t<cutT});i=o.end+1;continue}break}
+            i++}}
+        const byC={};for(const t of tr)byC[t.c]=(byC[t.c]||0)+t.pnl;
+        const top3=Object.entries(byC).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+        const all=labStats(tr),oos=labStats(tr.filter(t=>!t.is)),ex3=labStats(tr.filter(t=>!top3.includes(t.c)));
+        const noF=labStats(tr.map(t=>({pnl:t.raw}))),fAvg=tr.length?tr.reduce((s,t)=>s+t.fc,0)/tr.length:0;
+        const why=[];
+        if(all.n<200)why.push("trade < 200");if(!(all.avg>=.3))why.push("rata-rata < +0,3%");if(!(all.pf>=1.2))why.push("PF < 1,2");
+        if(oos.n<30)why.push("data baru < 30 trade");else if(!(oos.avg>0))why.push("rugi di data baru");if(!(ex3.avg>0))why.push("bergantung 3 koin");
+        rows.push({tf:T,en,ex,all,oos,ex3,noF,fAvg,pass:!why.length,why});
+      }
+    }
+    rows.sort((a,b)=>(b.pass-a.pass)||(b.all.avg??-99)-(a.all.avg??-99));
+    FLAB={rows,fund,fee:fee*100,at:new Date(),n:list.length};renderFutLab();msg("");
+  }catch(e){msg("Gagal menjalankan Lab futures. Cek koneksi lalu coba lagi.")}
+  flRunning=false;$("flRun").disabled=false;
+}
+function renderFutLab(){
+  if(!FLAB){$("flOut").innerHTML="";return}
+  const F=FLAB,f=x=>x.n?`${x.n} · ${x.wr.toFixed(0)}% · <b class="${x.avg>=0?"up":"dn"}">${sgn(x.avg)}</b>`:"–";
+  const pl=F.rows.filter(r=>r.pass&&r.en.dir>0),ps=F.rows.filter(r=>r.pass&&r.en.dir<0);
+  $("flOut").innerHTML=`<div class="labsum ${pl.length||ps.length?"ok":"no"}">
+  <b>LONG:</b> ${pl.length?`${pl.length} kombinasi lolos setelah funding.`:"tidak ada yang lolos setelah funding."}<br>
+  <b>SHORT:</b> ${ps.length?`${ps.length} kombinasi lolos.`:"tidak ada yang lolos. Jangan pakai sinyal short."}</div>
+  <div class="scroll"><table class="opt lab"><tr><th>Strategi</th><th>Semua data (dengan funding)</th><th>Tanpa funding</th><th>Funding/trade</th><th>Data baru 30%</th><th>Tanpa 3 koin terbaik</th><th>Status</th></tr>
+  ${F.rows.map(r=>`<tr${r.pass?' class="sel1"':""}><td><b>${r.tf==="4h"?"4J":"Harian"}</b> · ${esc(r.en.n)}<br><span class="mu">${esc(r.ex.n)}</span></td><td>${f(r.all)}</td><td>${r.noF.n?`<b class="${r.noF.avg>=0?"up":"dn"}">${sgn(r.noF.avg)}</b>`:"–"}</td><td>−${r.fAvg.toFixed(2)}%</td><td>${f(r.oos)}</td><td>${r.ex3.n?`<b class="${r.ex3.avg>=0?"up":"dn"}">${sgn(r.ex3.avg)}</b>`:"–"}</td><td>${r.pass?'<b class="up">Lolos</b>':`<span class="dn">${esc(r.why.join(", "))}</span>`}</td></tr>`).join("")}</table></div>
+  <p class="note">${F.n} koin · biaya ${F.fee.toFixed(2)}%/transaksi · funding ${F.fund}%/8 jam dibebankan ke semua posisi (asumsi konservatif; aslinya bisa lebih kecil atau malah diterima). Harga spot dipakai sebagai acuan harga futures. Leverage tidak mengubah angka ini selama risiko per trade tetap 1% modal.</p>`;
+}
+
 /* ---------- tampilan ---------- */
 function status(r,px){
   const v=r.lv;
@@ -1309,6 +1401,16 @@ $("labN").value=store.get("labN")||"60";
 $("labRun").addEventListener("click",runLab);
 $("robP").value=store.get("robP")||"5";
 $("robRun").addEventListener("click",runRobust);
+$("flFund").value=store.get("flFund")||"0.01";
+$("flRun").addEventListener("click",runFutLab);
+$("flCopy").addEventListener("click",async()=>{
+  if(!FLAB){$("flMsg").textContent="Jalankan Lab futures dulu.";return}
+  const s=x=>x.n?`${x.n}|${x.wr.toFixed(0)}%|${x.avg.toFixed(2)}%`:"-";
+  const txt=[`LAB FUTURES koin ${FLAB.n} biaya ${FLAB.fee}% funding ${FLAB.fund}%/8j`,"tf,masuk,keluar,semua,pf,tanpa_funding,funding_per_trade,data_baru,tanpa3koin,status",
+    ...FLAB.rows.map(r=>[r.tf,r.en.id,r.ex.id,s(r.all),r.all.pf==null?"-":r.all.pf.toFixed(2),r.noF.n?r.noF.avg.toFixed(2)+"%":"-","-"+r.fAvg.toFixed(2)+"%",s(r.oos),r.ex3.n?r.ex3.avg.toFixed(2)+"%":"-",r.pass?"LOLOS":r.why.join("; ")].join(","))].join("\n");
+  try{await navigator.clipboard.writeText(txt);$("flCopy").textContent="Tersalin";setTimeout(()=>$("flCopy").textContent="Salin hasil Lab futures",2500)}
+  catch(e){const o=$("jOut");o.style.display="block";o.value=txt;o.select()}
+});
 $("robCopy").addEventListener("click",async()=>{
   if(!ROB){$("robMsg").textContent="Jalankan uji dulu.";return}
   const s=x=>x.n?`${x.n}|${x.wr.toFixed(0)}%|${x.avg.toFixed(2)}%|PF ${x.pf==null?"-":x.pf.toFixed(2)}`:"-";
