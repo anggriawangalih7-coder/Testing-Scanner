@@ -261,10 +261,12 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
         <div class="sel">
           <label>Arah suku bunga The Fed
             <select id="fed"><option value="turun">Turun (longgar)</option><option value="tahan">Ditahan</option><option value="naik">Naik (ketat)</option></select></label>
+          <label>Suku bunga BI (Indonesia)
+            <select id="bi"><option value="turun">Turun</option><option value="tahan">Ditahan</option><option value="naik">Naik</option></select></label>
           <label>Politik / regulasi
             <select id="pol"><option value="tenang">Tenang</option><option value="isu">Ada isu panas</option><option value="krisis">Krisis / perang / larangan</option></select></label>
         </div>
-        <p class="note" id="fedNote">Per 9 Des 2026: The Fed menaikkan bunga ke 4–4,25% dan memproyeksikan 2 kenaikan lagi di 2027. Ubah pilihan di atas kalau kondisinya berubah.</p>
+        <p class="note" id="fedNote"><b>Kondisi per 17 Des 2026:</b> The Fed menaikkan bunga ke 4–4,25% (9 Des) dan pasar memperkirakan sekitar 70% peluang naik lagi pada 27 Jan 2027. BI menaikkan BI-Rate ke 6,25% (16 Des). Bitcoin turun sekitar 33% dalam sebulan ke kisaran US$42–44 ribu, di bawah harga rata-rata beli pemegangnya. Ubah pilihan di atas kalau kondisinya berubah.</p>
       </details>
       <div class="ev">
         <h3>Event ekonomi terdekat</h3>
@@ -376,6 +378,9 @@ $("src").value=store.get("src")||"auto";$("maxN").value=store.get("maxN")||"100"
 $("flt").value=store.get("flt")||"act";
 $("fed").value=store.get("fed")||"naik";
 $("pol").value=store.get("pol")||"tenang";
+/* default kondisi terbaru; pilihan lama di HP dipakai lagi hanya bila dibuat setelah pembaruan ini */
+if(store.get("macroV")!=="2026-12-17"){store.set("macroV","2026-12-17");store.set("fed","naik");$("fed").value="naik";store.set("bi","naik")}
+$("bi").value=store.get("bi")||"naik";
 
 /* ---------- makro: jadwal resmi (UTC) ----------
    FOMC: federalreserve.gov (jadwal revisi 12 Nov 2026, keputusan 14:00 ET hari ke-2)
@@ -536,8 +541,9 @@ const H=3600e3;
 function upcoming(){return[...EVENTS,...custom.map(x=>({...x,own:1}))].filter(e=>e.t>Date.now()-2*H).sort((a,b)=>a.t-b.t)}
 function computeMacro(){
   const f=[],add=(name,val,pts,note)=>f.push({name,val,pts,note});
-  const fed=$("fed").value,pol=$("pol").value;
+  const fed=$("fed").value,pol=$("pol").value,bi=$("bi").value;
   add("Suku bunga The Fed",{naik:"Naik",tahan:"Ditahan",turun:"Turun"}[fed],{naik:25,tahan:10,turun:0}[fed],fed==="naik"?"Bunga naik = dana keluar dari aset berisiko":"");
+  add("Suku bunga BI",{naik:"Naik (6,25%)",tahan:"Ditahan",turun:"Turun"}[bi],{naik:10,tahan:5,turun:0}[bi],bi==="naik"?"Rupiah dijaga ketat, minat aset berisiko lokal melemah":"");
   add("Politik / geopolitik",{tenang:"Tenang",isu:"Ada isu",krisis:"Krisis"}[pol],{tenang:0,isu:15,krisis:35}[pol],"");
   let ep=0,en="Tidak ada dalam 7 hari";
   for(const e of upcoming()){const h=(e.t-Date.now())/H;if(h>168)break;
@@ -558,9 +564,12 @@ function renderMacro(){
   $("mMode").className="mode m-"+M.mode;$("mMode").textContent=`${lab} · risiko ${M.risk}/100`;
   $("mNeedle").style.left=M.risk+"%";
   $("nRisk").textContent=M.risk;$("nRisk").style.color=M.mode==="aman"?"var(--up)":M.mode==="bahaya"?"var(--dn)":"var(--wn)";$("nRiskL").textContent=lab+" · dari 100";
-  $("mEff").innerHTML={aman:"Sinyal normal. Risiko maksimal 1–2% modal per transaksi.",
+  $("mEff").innerHTML=MODE==="swing"?{aman:"Sinyal normal. Risiko maksimal 1–2% modal per transaksi.",
     waspada:"Syarat BUY diperketat (skor min. +10). Kecilkan risiko jadi maks. 0,5–1% modal per transaksi.",
-    bahaya:"<b>Semua sinyal BUY ditahan</b> jadi Pantau. Lebih aman tidak membuka posisi baru dulu."}[M.mode];
+    bahaya:"<b>Semua sinyal BUY ditahan</b> jadi Pantau. Lebih aman tidak membuka posisi baru dulu."}[M.mode]
+    :{aman:"Kondisi mendukung. Pakai risiko normal (1% modal per trade).",
+    waspada:"Sinyal Spot/Futures tetap berlaku, tapi <b>kecilkan risiko jadi 0,5% modal per trade</b>.",
+    bahaya:"Sinyal Spot/Futures tetap muncul, tapi kondisi berat: <b>risiko maks. 0,5% per trade, atau tunggu</b>. Hindari Futures dulu."}[M.mode];
   $("mFac").innerHTML=M.f.map(x=>`<li><span>${esc(x.name)}: ${esc(x.val)}${x.note?`<small>${esc(x.note)}</small>`:""}</span><span class="${x.pts?"pos":"zero"}">${x.pts?"+"+x.pts:"0"}</span></li>`).join("");
   renderEvents();
 }
@@ -1096,7 +1105,7 @@ function setMode(m){
   $("tWatchL").textContent=m==="futures"?"Tutup posisi":T?"Sinyal JUAL":"Pantau";
   const o=$("flt").options;o[0].text=m==="futures"?"LONG + TAHAN + TUTUP":T?"BUY + TAHAN + JUAL":"BUY + Pantau";o[1].text=m==="futures"?"LONG saja":"BUY saja";
   results=[];$("list").innerHTML='<div class="empty">Memindai pasar…</div>';
-  OPT=null;TREND=null;renderStats();renderPos();
+  OPT=null;TREND=null;renderStats();renderPos();computeMacro();
 }
 
 /* ---------- UJI KETAHANAN Trend harian ---------- */
@@ -1453,7 +1462,7 @@ $("cur").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 $("rateMan").value=store.get("rateMan")||"";
 $("rateMan").addEventListener("change",async()=>{store.set("rateMan",$("rateMan").value);await loadRate();if(results.length)render()});
 const macroChanged=()=>{computeMacro();if(results.length){applySignals();render()}};
-for(const id of["fed","pol"])$(id).addEventListener("change",()=>{store.set(id,$(id).value);macroChanged()});
+for(const id of["fed","pol","bi"])$(id).addEventListener("change",()=>{store.set(id,$(id).value);macroChanged()});
 $("minS").addEventListener("change",()=>{store.set("minS",$("minS").value);if(results.length){applySignals();render()}});
 for(const id of["auto","maxPos"])$(id).addEventListener("change",()=>{store.set(id,id==="auto"?($(id).checked?"1":"0"):$(id).value);
   if(results.length){for(const r of results){r.tr=r.trBy[thUsed()]||r.tr;r.st=stats(r.tr)}applySignals();renderStats();render()}});
