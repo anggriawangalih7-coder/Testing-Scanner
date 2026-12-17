@@ -324,10 +324,11 @@ def stats(tr):
 # --------------------------------------------------------------------------- #
 def macro(btc1d):
     pts, notes = 0, []
-    fed, pol = env("FED", "naik"), env("POL", "tenang")
+    fed, pol, bi = env("FED", "naik"), env("POL", "tenang"), env("BI", "naik")
     pts += {"naik": 25, "tahan": 10, "turun": 0}.get(fed, 25)
+    pts += {"naik": 10, "tahan": 5, "turun": 0}.get(bi, 10)
     pts += {"tenang": 0, "isu": 15, "krisis": 35}.get(pol, 0)
-    notes.append(f"The Fed: {fed}, politik: {pol}")
+    notes.append(f"The Fed {fed}, BI {bi}, politik {pol}")
     now = datetime.now(timezone.utc)
     ep = 0
     for n, t, imp in EVENTS:
@@ -561,6 +562,12 @@ def main_trend():
     lev = max(1, int(float(env("LEVERAGE", "3"))))
     url = env("SCANNER_URL", "")
     coins = top_coins(max_n); rate = idr_rate()
+    try:
+        risk, mode, mnotes = macro(klines("BTCUSDT", "1d", 500))
+        mline = f"Kondisi makro: {mode.upper()} ({risk}/100) - {'; '.join(mnotes)}"
+    except Exception as e:  # noqa: BLE001
+        mode, mline = "?", f"Kondisi makro tidak tersedia ({e})"
+    print(mline)
     recs, allt, t0s, t1s = [], [], [], []
     for coin in coins:
         try:
@@ -617,8 +624,9 @@ def main_trend():
                          f"  FUTURES: LONG {L}x isolated (maks aman {safe}x){marg}, likuidasi ~{rp(liq, rate)} | SL & TP sama dengan spot")
         more = f"\n+{len(buys) - 8} koin lain, lihat web scanner." if len(buys) > 8 else ""
         notify(topic, f"BUY / LONG hari ini: {', '.join(r['coin'] for r in buys[:5])}",
-               "\n".join(lines) + more + f"\n\nStrategi lolos uji ({A['n']} trade, rata-rata {A['avg']:+.2f}%/trade). {stamp}\n"
-               "Masuk sebelum harga naik >3% dari harga buka. Pasang order stop di Ajaib. Futures: LONG saja, jangan buka koin yang sama di spot dan futures. "
+               "\n".join(lines) + more + f"\n\nStrategi lolos uji ({A['n']} trade, rata-rata {A['avg']:+.2f}%/trade). {stamp}\n{mline}\n"
+               + ("Makro BAHAYA: kecilkan ukuran posisi (risiko 0,5%) atau tunggu.\n" if mode == "bahaya" else "")
+               + "Masuk sebelum harga naik >3% dari harga buka. Pasang order stop di Ajaib. Futures: LONG saja, jangan buka koin yang sama di spot dan futures. "
                "Win rate strategi ini rendah (sering kena CL kecil), profit dari sedikit trade besar. Bukan nasihat keuangan.", url)
     if sells:
         notify(topic, f"JUAL / TUTUP LONG hari ini: {', '.join(r['coin'] for r in sells[:6])}",
@@ -628,7 +636,7 @@ def main_trend():
         msg = (f"Robot Trend harian berjalan. {len(recs)} koin dipindai.\n"
                f"BUY: {len(buys)} | JUAL: {len(sells)} | posisi berjalan: {sum(r['st']['type'] == 'HOLD' for r in recs)}\n"
                f"Uji kelayakan: {'LOLOS' if ok else 'TIDAK LOLOS (' + ', '.join(why) + ')'}\n"
-               f"Semua data: {A['n']} trade, win {A['wr'] or 0:.0f}%, rata-rata {A['avg'] or 0:+.2f}%/trade.\n"
+               f"Semua data: {A['n']} trade, win {A['wr'] or 0:.0f}%, rata-rata {A['avg'] or 0:+.2f}%/trade.\n{mline}\n"
                + ("BUY ditahan karena strategi sedang tidak lolos uji.\n" if buys and not ok else "") + stamp)
         notify(topic, "Status robot scanner", msg, url, priority="default")
     print(f"Selesai: {len(buys)} BUY, {len(sells)} JUAL, lolos={ok}")
