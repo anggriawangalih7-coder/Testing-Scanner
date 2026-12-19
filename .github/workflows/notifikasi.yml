@@ -2,8 +2,8 @@ name: Notifikasi scanner
 
 on:
   schedule:
-    - cron: "10 0 * * *"
-    - cron: "7 0,4,8,12,16,20 * * *"
+    - cron: "10 0 * * *"                 # SPOT + FUTURES (Trend harian): tiap hari 07.10 WIB
+    - cron: "7 0,4,8,12,16,20 * * *"     # SWING 4J: tiap 4 jam (07.07, 11.07, 15.07, 19.07, 23.07, 03.07 WIB)
   workflow_dispatch:
     inputs:
       strategi:
@@ -18,7 +18,8 @@ on:
 
 jobs:
   scan:
-    if: ${{ !(github.event.schedule == '7 0,4,8,12,16,20 * * *' && vars.SWING_NOTIF == 'off') }}
+    # Notifikasi swing MATI (strategi swing tidak lolos uji). Variable SWING_NOTIF = on untuk menyalakan.
+    if: ${{ !(github.event.schedule == '7 0,4,8,12,16,20 * * *' && vars.SWING_NOTIF != 'on') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,6 +38,9 @@ jobs:
           LEVERAGE: ${{ vars.LEVERAGE }}
           FED: ${{ vars.FED }}
           POL: ${{ vars.POL }}
+          BI: ${{ vars.BI }}
+          BOJ: ${{ vars.BOJ }}
+          TREND_FILTER: ${{ vars.TREND_FILTER }}
           MAX_COINS: ${{ vars.MAX_COINS }}
           FEE: ${{ vars.FEE }}
           MIN_LIQ: ${{ vars.MIN_LIQ }}
