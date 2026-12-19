@@ -20,7 +20,7 @@ Pengaturan (GitHub > Settings > Secrets and variables > Actions):
   Variable POL          tenang / isu / krisis    (default: tenang)
   Variable MAX_COINS    jumlah koin teramai      (default: 150)
   Variable BOJ          naik / tahan             (default: naik)
-  Variable TREND_FILTER off / ema200 / ema50     (default: off) filter tren BTC
+  Variable TREND_FILTER ema50 / ema200 / off     (default: ema50) filter tren BTC
   Variable SWING_NOTIF  on untuk menyalakan notifikasi swing (default: mati)
   Variable FEE          biaya per transaksi %    (default: 0.2)
   Variable MIN_LIQ      likuiditas min 24j USD   (default: 1000000)
@@ -582,7 +582,7 @@ def main_trend():
     max_n = max(10, min(300, int(float(env("MAX_COINS", "150")))))
     modal = float(env("MODAL", "0") or 0); risk_p = float(env("RISK_PCT", "1")) / 100
     lev = max(1, int(float(env("LEVERAGE", "3"))))
-    flt = env("TREND_FILTER", "off").lower()
+    flt = env("TREND_FILTER", "ema50").lower()
     try:
         br = btc_regime()
     except Exception as e:  # noqa: BLE001
