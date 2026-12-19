@@ -263,10 +263,12 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
             <select id="fed"><option value="turun">Turun (longgar)</option><option value="tahan">Ditahan</option><option value="naik">Naik (ketat)</option></select></label>
           <label>Suku bunga BI (Indonesia)
             <select id="bi"><option value="turun">Turun</option><option value="tahan">Ditahan</option><option value="naik">Naik</option></select></label>
+          <label>Bank of Japan (likuiditas global)
+            <select id="boj"><option value="tahan">Ditahan / turun</option><option value="naik">Naik</option></select></label>
           <label>Politik / regulasi
             <select id="pol"><option value="tenang">Tenang</option><option value="isu">Ada isu panas</option><option value="krisis">Krisis / perang / larangan</option></select></label>
         </div>
-        <p class="note" id="fedNote"><b>Kondisi per 17 Des 2026:</b> The Fed menaikkan bunga ke 4–4,25% (9 Des) dan pasar memperkirakan sekitar 70% peluang naik lagi pada 27 Jan 2027. BI menaikkan BI-Rate ke 6,25% (16 Des). Bitcoin turun sekitar 33% dalam sebulan ke kisaran US$42–44 ribu, di bawah harga rata-rata beli pemegangnya. Ubah pilihan di atas kalau kondisinya berubah.</p>
+        <p class="note" id="fedNote"><b>Kondisi per 19 Des 2026:</b> The Fed menaikkan bunga ke 4–4,25% (9 Des) dan pasar kini memperkirakan sekitar 80–85% peluang naik lagi pada 27 Jan 2027. BI menaikkan BI-Rate ke 6,25% (16 Des). Bank of Japan menaikkan bunga lagi (18 Des), dan dana ETF Bitcoin AS terus keluar (sekitar US$1,15 miliar dalam 6 hari). Bitcoin sempat jatuh ke sekitar US$44 ribu lalu memantul ke sekitar US$47 ribu, tapi masih turun sekitar 26% dalam sebulan dan indeks Fear &amp; Greed di 12 (sangat takut). Pantulan tajam di pasar turun sering tidak bertahan. Ubah pilihan di atas kalau kondisinya berubah.</p>
       </details>
       <div class="ev">
         <h3>Event ekonomi terdekat</h3>
@@ -301,8 +303,8 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
     <div class="vh" data-view="lab"><h1>Lab strategi</h1><p>Uji jujur: aturan mana yang benar-benar untung setelah biaya.</p></div>
     <section class="pn" id="labSec" data-view="lab">
       <h2>Lab strategi</h2>
-      <p class="note">Menguji 4 aturan masuk × 4 cara keluar di timeframe 4J dan harian (32 kombinasi) dengan biaya dari Pengaturan. Lolos bila: minimal 200 trade, rata-rata ≥ +0,3%/trade, profit factor ≥ 1,2, untung di data baru (≥ 30 trade), dan tetap untung tanpa 3 koin terbaiknya.</p>
-      <div class="row" style="margin-top:12px"><label class="note" style="margin:0">Jumlah koin <input id="labN" type="number" inputmode="numeric" min="10" max="150" step="10" value="60" style="width:80px"></label><button class="go" id="labRun" type="button" style="margin-left:0"><svg class="ic"><use href="#i-play"/></svg>Jalankan lab</button></div>
+      <p class="note">Menguji 6 aturan masuk × 4 cara keluar di timeframe 4J dan harian (48 kombinasi, termasuk filter tren BTC) dengan biaya dari Pengaturan. Lolos bila: minimal 200 trade, rata-rata ≥ +0,3%/trade, profit factor ≥ 1,2, untung di data baru (≥ 30 trade), dan tetap untung tanpa 3 koin terbaiknya.</p>
+      <div class="row" style="margin-top:12px"><label class="note" style="margin:0">Jumlah koin <input id="labN" type="number" inputmode="numeric" min="10" max="200" step="10" value="100" style="width:80px"></label><button class="go" id="labRun" type="button" style="margin-left:0"><svg class="ic"><use href="#i-play"/></svg>Jalankan lab</button></div>
       <p class="note" id="labMsg">Butuh sekitar 1–3 menit. Biarkan halaman tetap terbuka.</p>
       <div id="labOut"></div>
       <div class="row"><button class="ghost" id="labCopy" type="button">Salin hasil lab</button></div>
@@ -318,7 +320,7 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
 
     <section class="pn" id="flSec" data-view="lab">
       <h2>Lab futures: long & short</h2>
-      <p class="note">Menguji sinyal LONG (dengan biaya funding) dan SHORT di 4J dan harian, 16 kombinasi, dengan syarat lolos yang sama seperti Lab. Mode futures hanya layak dibuat untuk kombinasi yang lolos.</p>
+      <p class="note">Menguji sinyal LONG (dengan biaya funding) dan SHORT di 4J dan harian, 20 kombinasi (termasuk LONG dengan filter tren BTC), dengan syarat lolos yang sama seperti Lab. Mode futures hanya layak dibuat untuk kombinasi yang lolos.</p>
       <div class="row" style="margin-top:12px"><label class="note" style="margin:0">Funding per 8 jam (%) <input id="flFund" type="number" inputmode="decimal" step="0.005" min="0" value="0.01" style="width:90px"></label><button class="go" id="flRun" type="button" style="margin-left:0"><svg class="ic"><use href="#i-play"/></svg>Jalankan Lab futures</button></div>
       <p class="note" id="flMsg">Memakai jumlah koin dan biaya yang sama dengan Lab. Butuh sekitar 1–3 menit.</p>
       <div id="flOut"></div>
@@ -332,9 +334,10 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
         <label>Risiko per trade (% modal)<input id="riskP" type="number" inputmode="decimal" step="0.25" min="0.25" max="5" value="1"></label>
         <label>Biaya per transaksi (%)<input id="fee" type="number" inputmode="decimal" step="0.05" min="0" value="0.2"></label>
         <label>Sumber koin<select id="src"><option value="auto">Otomatis: daftar Ajaib, atau koin teramai bila gagal</option><option value="manual">Daftar manual di bawah</option></select></label>
-        <label>Jumlah koin teramai yang dipindai<input id="maxN" type="number" inputmode="numeric" min="10" max="300" step="10" value="100"></label>
+        <label>Jumlah koin teramai yang dipindai<input id="maxN" type="number" inputmode="numeric" min="10" max="300" step="10" value="150"></label>
         <label>Daftar manual, pisahkan koma<textarea id="coins"></textarea></label>
         <label>Kurs manual Rp/USDT (kosongkan = otomatis)<input id="rateMan" type="number" inputmode="decimal" placeholder="mis. 16850"></label>
+        <label>Filter tren BTC untuk Spot &amp; Futures (aktifkan hanya bila lebih baik di Lab)<select id="tFilt"><option value="off">Mati (aturan asli yang lolos uji)</option><option value="ema200">BUY hanya saat BTC harian di atas EMA200</option><option value="ema50">BUY hanya saat BTC harian di atas EMA50</option></select></label>
         <label>Likuiditas min. 24 jam (USD)<input id="minLiq" type="number" inputmode="numeric" step="100000" min="0" value="1000000"></label>
         <p class="note" style="margin-top:16px"><b>Khusus mode Futures</b></p>
         <label>Leverage yang dipakai (otomatis diturunkan bila melebihi batas aman)<input id="lev" type="number" inputmode="numeric" min="1" max="10" value="3"></label>
@@ -374,19 +377,24 @@ $("coins").value=store.get("coins")||FALLBACK;
 $("minS").value=store.get("minS")||70;
 $("fee").value=store.get("fee")||"0.2";
 $("auto").checked=store.get("auto")!=="0";$("maxPos").value=store.get("maxPos")||"2";
-$("src").value=store.get("src")||"auto";$("maxN").value=store.get("maxN")||"100";$("minLiq").value=store.get("minLiq")||"1000000";
+$("src").value=store.get("src")||"auto";$("maxN").value=store.get("maxN")||"150";$("minLiq").value=store.get("minLiq")||"1000000";
 $("flt").value=store.get("flt")||"act";
+$("tFilt").value=store.get("tFilt")||"off";
 $("fed").value=store.get("fed")||"naik";
 $("pol").value=store.get("pol")||"tenang";
 /* default kondisi terbaru; pilihan lama di HP dipakai lagi hanya bila dibuat setelah pembaruan ini */
-if(store.get("macroV")!=="2026-12-17"){store.set("macroV","2026-12-17");store.set("fed","naik");$("fed").value="naik";store.set("bi","naik")}
-$("bi").value=store.get("bi")||"naik";
+if(store.get("macroV")!=="2026-12-19"){store.set("macroV","2026-12-19");store.set("fed","naik");$("fed").value="naik";store.set("bi","naik");store.set("boj","naik")}
+$("bi").value=store.get("bi")||"naik";$("boj").value=store.get("boj")||"naik";
+/* jumlah koin lebih banyak: naikkan nilai lama yang masih bawaan */
+if(store.get("cfgV")!=="2026-12-19"){store.set("cfgV","2026-12-19");if((store.get("maxN")||"100")==="100")store.set("maxN","150");if((store.get("labN")||"60")==="60")store.set("labN","100");$("maxN").value=store.get("maxN")}
 
 /* ---------- makro: jadwal resmi (UTC) ----------
    FOMC: federalreserve.gov (jadwal revisi 12 Nov 2026, keputusan 14:00 ET hari ke-2)
    CPI : bls.gov (rilis 08:30 ET). RDG BI Des 2026: bi.go.id. */
 const EVENTS=[
  ["Keputusan suku bunga BI (RDG)","2026-12-16T07:00:00Z",2],
+ ["Data inflasi PCE + PDB AS (BEA)","2026-12-23T13:30:00Z",3],
+ ["Jatuh tempo opsi kripto akhir tahun","2026-12-25T08:00:00Z",2],
  ["Data inflasi AS (CPI)","2027-01-13T13:30:00Z",3],
  ["Keputusan suku bunga The Fed","2027-01-27T19:00:00Z",3],
  ["Data inflasi AS (CPI)","2027-02-11T13:30:00Z",3],
@@ -516,7 +524,7 @@ function backtest(d,E,min,fee){
   while(i<d.length-1){
     const e=E[i];if(e.s<min||e.blk.length){i++;continue}
     const o=simulate(d,i+1,e.lv,fee);
-    if(o.pnl!=null){o.i=i;tr.push(o);i=o.end+1}else i++;
+    if(o.pnl!=null){o.i=i;o.t=d[i].t;tr.push(o);i=o.end+1}else i++;
   }
   return tr;
 }
@@ -541,9 +549,10 @@ const H=3600e3;
 function upcoming(){return[...EVENTS,...custom.map(x=>({...x,own:1}))].filter(e=>e.t>Date.now()-2*H).sort((a,b)=>a.t-b.t)}
 function computeMacro(){
   const f=[],add=(name,val,pts,note)=>f.push({name,val,pts,note});
-  const fed=$("fed").value,pol=$("pol").value,bi=$("bi").value;
+  const fed=$("fed").value,pol=$("pol").value,bi=$("bi").value,boj=$("boj").value;
   add("Suku bunga The Fed",{naik:"Naik",tahan:"Ditahan",turun:"Turun"}[fed],{naik:25,tahan:10,turun:0}[fed],fed==="naik"?"Bunga naik = dana keluar dari aset berisiko":"");
   add("Suku bunga BI",{naik:"Naik (6,25%)",tahan:"Ditahan",turun:"Turun"}[bi],{naik:10,tahan:5,turun:0}[bi],bi==="naik"?"Rupiah dijaga ketat, minat aset berisiko lokal melemah":"");
+  add("Bank of Japan",boj==="naik"?"Naik":"Ditahan / turun",boj==="naik"?10:0,boj==="naik"?"Pinjaman yen murah ditarik dari aset berisiko (carry trade), kripto sering tertekan":"");
   add("Politik / geopolitik",{tenang:"Tenang",isu:"Ada isu",krisis:"Krisis"}[pol],{tenang:0,isu:15,krisis:35}[pol],"");
   let ep=0,en="Tidak ada dalam 7 hari";
   for(const e of upcoming()){const h=(e.t-Date.now())/H;if(h>168)break;
@@ -582,13 +591,17 @@ let OPT=null,BTCUP=null;
 const thUsed=()=>$("auto").checked&&OPT?OPT.th:(+$("minS").value||70);
 /* walk-forward: pilih skor minimal terbaik di 70% data awal, lalu uji di 30% data terbaru */
 function optimize(man){
+  /* satu tanggal potong untuk semua koin: 70% waktu awal = data lama, 30% akhir = data baru */
+  const t0=Math.min(...results.map(r=>r.t0||r.t)),t1=Math.max(...results.map(r=>r.t)),cutT=t0+(t1-t0)*.7;
   const rows=[...new Set([...TH,man])].sort((a,b)=>a-b).map(th=>{
-    const all=results.flatMap(r=>(r.trBy[th]||[]).map(o=>({...o,is:o.i<r.cut})));
-    return{th,is:stats(all.filter(o=>o.is)),oos:stats(all.filter(o=>!o.is))};
+    const all=results.flatMap(r=>(r.trBy[th]||[]).map(o=>({...o,is:(o.t??0)<cutT})));
+    return{th,is:stats(all.filter(o=>o.is)),oos:stats(all.filter(o=>!o.is)),all:stats(all)};
   });
   let ok=rows.filter(x=>x.is.n>=30&&x.is.avg>0);if(!ok.length)ok=rows.filter(x=>x.is.n>=10);
   const best=ok.sort((a,b)=>b.is.avg-a.is.avg)[0]||rows.find(x=>x.th===70);
-  OPT={th:best.th,rows,weak:best.oos.n>=10&&best.oos.avg<=0};
+  /* lemah bila: rugi di data lama, rugi di data baru, atau data baru terlalu sedikit untuk dinilai */
+  const why=best.is.n&&best.is.avg<=0?"rugi di data lama":best.oos.n<10?"data baru terlalu sedikit untuk dinilai":best.oos.avg<=0?"rugi di data baru":"";
+  OPT={th:best.th,rows,weak:!!why,why,oos:best.oos};
 }
 function applySignals(){
   if(MODE!=="swing"){trendCounts();return}
@@ -597,7 +610,7 @@ function applySignals(){
     r.held=[];r.shadow=false;r.sig=r.score>=eff?"BUY":r.score>=eff-15?"WATCH":"NONE";
     if(r.sig==="BUY"&&r.blk.length){r.sig="WATCH";r.held=r.blk.slice()}
     if(r.sig==="BUY"&&M.mode==="bahaya"){r.sig="WATCH";r.held.push("risiko makro tinggi")}
-    if(r.sig==="BUY"&&OPT&&OPT.weak){r.sig="WATCH";r.shadow=true;r.held.push("strategi sedang lemah di data terbaru")}
+    if(r.sig==="BUY"&&OPT&&OPT.weak){r.sig="WATCH";r.shadow=true;r.held.push("strategi swing sedang lemah")}
   }
   /* altcoin bergerak searah: batasi jumlah BUY sekaligus, ambil yang terbaik */
   const buys=results.filter(r=>r.sig==="BUY").sort((a,b)=>(b.score+(b.day||0))-(a.score+(a.day||0))||(b.st.avg||-99)-(a.st.avg||-99));
@@ -692,7 +705,7 @@ async function analyse(coin,min,btcMap,minLiq,fee,btcDay,btcDU){
     const wraw=await getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=1w&limit=200`);
     if(wraw){const d1=closed(indicators(kl(hraw)));enrich(d1,closed(kl(wraw)),btcDay,"1d",btcDU);day=evalBar(d1,d1.length-1,minLiq,"1d").s}
   }catch(e){}}
-  return{day,trBy,cut,base:e.s,coin,close:d[i].c,t:d[i].t,chg:i>=nb?pct(d[i].c,d[i-nb].c):null,score:e.s,why:e.w,blk:e.blk,lv:e.lv,st,tr,d:d.slice(-300),liq:d[i].liq,sig:"NONE",held:[]};
+  return{day,trBy,cut,t0:d[Math.min(210,d.length-1)].t,base:e.s,coin,close:d[i].c,t:d[i].t,chg:i>=nb?pct(d[i].c,d[i-nb].c):null,score:e.s,why:e.w,blk:e.blk,lv:e.lv,st,tr,d:d.slice(-300),liq:d[i].liq,sig:"NONE",held:[]};
 }
 async function pool(items,n,fn){
   let i=0,done=0;const out=[];
@@ -781,7 +794,7 @@ function renderStats(){
   if(OPT){const f=x=>x.n?`${x.n} · ${x.wr.toFixed(0)}% · <b class="${x.avg>=0?"up":"dn"}">${sgn(x.avg)}</b>`:"–";
     $("optBox").innerHTML=`<h3>Uji walk-forward (trade · win rate · rata-rata)</h3>
     <div class="scroll"><table class="opt"><tr><th>Skor min.</th><th>Data lama 70%</th><th>Data baru 30%</th></tr>${OPT.rows.map(x=>`<tr${x.th===OPT.th?' class="sel1"':""}><td>${x.th}${x.th===OPT.th?' <svg class="ic up"><use href="#i-check"/></svg>':""}</td><td>${f(x.is)}</td><td>${f(x.oos)}</td></tr>`).join("")}</table></div>
-    <p class="note">${$("auto").checked?`Dipakai otomatis: skor min. <b>${OPT.th}</b> (terbaik di data lama).`:`Mode manual: skor min. <b>${+$("minS").value||70}</b>.`} ${OPT.weak?'<b class="dn">Di data terbaru strategi ini rugi, jadi semua BUY ditahan sampai kondisinya membaik.</b>':"Hasil di data terbaru tetap positif."}</p>`}
+    <p class="note">${$("auto").checked?`Dipakai otomatis: skor min. <b>${OPT.th}</b> (terbaik di data lama).`:`Mode manual: skor min. <b>${+$("minS").value||70}</b>.`} ${OPT.weak?`<b class="dn">Strategi swing lemah (${esc(OPT.why)}), jadi semua BUY ditahan sampai kondisinya membaik.</b>`:`Hasil di data terbaru positif (${sgn(OPT.oos.avg)}/trade).`}</p>`}
   $("btStats").innerHTML=statFigs(bs);
   $("nWr").textContent=bs.wr==null?"–":bs.wr.toFixed(0)+"%";
   $("nWrL").textContent=bs.n?`${bs.n} trade · ${sgn(bs.avg)}/trade`:"uji historis";}
@@ -797,6 +810,8 @@ const LAB_ENTRY=[
   {id:"E2",n:"Pullback ke EMA20 dalam tren naik",f:(d,i)=>{const r=d[i];return r.c>r.e200&&r.e50>r.e200&&r.l<=r.e20&&r.c>r.e20&&r.rsi>=40&&r.rsi<=60}},
   {id:"E3",n:"Breakout 20 candle + volume",f:(d,i)=>{const r=d[i];return r.c>r.hh&&r.vr>=1.5&&r.c>r.e200}},
   {id:"E4",n:"Breakout 55 candle (trend following)",f:(d,i)=>d[i].c>d[i].hh55},
+  {id:"E5",n:"Breakout 55 + BTC di atas EMA200",f:(d,i)=>d[i].c>d[i].hh55&&d[i].b200!==false},
+  {id:"E6",n:"Breakout 55 + BTC di atas EMA50",f:(d,i)=>d[i].c>d[i].hh55&&d[i].b50!==false},
 ];
 const LAB_EXIT=[
   {id:"X1",n:"Jual 50% di 1,5R, sisa 3R"},
@@ -839,12 +854,12 @@ function labStats(tr){
 let LAB=null,labRunning=false;
 async function runLab(){
   if(labRunning)return;labRunning=true;const btn=$("labRun");btn.disabled=true;
-  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(150,+$("labN").value||60));
+  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(200,+$("labN").value||100));
   store.set("labN",N);
   const prog=t=>{$("labMsg").textContent=t};
   try{
     prog("Mengambil daftar koin…");
-    const{coins}=await ajaibCoins();const list=coins.slice(0,N),out=[];
+    const[{coins},BR]=await Promise.all([ajaibCoins(),btcRegime()]);const list=coins.slice(0,N),out=[];
     for(const T of["4h","1d"]){
       let done=0;const data=[];
       await pool(list,5,async c=>{
@@ -854,7 +869,7 @@ async function runLab(){
         const d=closed(indicators(kl(raw)));
         if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return;
         for(let i=0;i<d.length;i++){let m=-Infinity;if(i>=55)for(let k=i-55;k<i;k++)m=Math.max(m,d[k].h);d[i].hh55=i>=55?m:Infinity}
-        enrich(d,[],new Map(),T,[]);
+        enrich(d,[],new Map(),T,[]);tagBtc(d,T,BR);
         data.push({c,d,E:evalAll(d,minLiq,T)});
       });
       /* satu tanggal potong untuk semua koin: 70% awal = data lama, 30% akhir = data baru */
@@ -907,11 +922,20 @@ function renderLab(){
    JUAL : candle harian tutup di bawah EMA20 (ambil profit / keluar), atau sudah 100 hari
    Tanpa target profit tetap: profit dibiarkan berjalan selama tren naik. */
 let MODE="trend",TREND=null,POS=[];
+async function btcRegime(){
+  const raw=await getJSON("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000").catch(()=>null);const m=new Map();
+  if(!raw)return m;const b=closed(kl(raw)),c=b.map(x=>x.c),e2=ema(c,200),e5=ema(c,50);
+  b.forEach((x,i)=>m.set(x.t,{a200:i>=200?x.c>e2[i]:null,a50:i>=50?x.c>e5[i]:null}));return m;
+}
+/* harian: kondisi BTC di tanggal yang sama (tutup bersamaan); 4 jam: kondisi BTC hari sebelumnya yang sudah tutup */
+function tagBtc(d,T,BR){for(const r of d){const k=T==="1d"?r.t:Math.floor(r.t/864e5)*864e5-864e5,v=BR.get(k);r.b200=v?v.a200:null;r.b50=v?v.a50:null}}
+const fOK=(r,F)=>F==="ema200"?r.b200!==false:F==="ema50"?r.b50!==false:true;
+const tFilt=()=>$("tFilt").value||"off";
 try{POS=JSON.parse(store.get("pos")||"[]")}catch(e){}
 TFMS.trend=864e5;
 const savePos=()=>store.set("pos",JSON.stringify(POS));
 function addHH55(d){for(let i=0;i<d.length;i++){let m=-Infinity;if(i>=55)for(let k=i-55;k<i;k++)m=Math.max(m,d[k].h);d[i].hh55=i>=55?m:Infinity}}
-const tSig=(d,i,minLiq)=>d[i].c>d[i].hh55&&(d[i].liq==null||d[i].liq>=minLiq);
+const tSig=(d,i,minLiq,F="off")=>d[i].c>d[i].hh55&&(d[i].liq==null||d[i].liq>=minLiq)&&fOK(d[i],F);
 /* posisi dibuka di open candle i0; kembalikan keluar atau null (masih berjalan) */
 function tExit(d,i0,sl){
   for(let j=i0;j<d.length;j++){const b=d[j];
@@ -921,15 +945,15 @@ function tExit(d,i0,sl){
   }
   return null;
 }
-function tSim(d,minLiq,fee,fund=0){
+function tSim(d,minLiq,fee,fund=0,F="off"){
   const tr=[],cost=2*fee*100;let i=210,state={type:"NONE"};
   while(i<d.length){
-    if(!tSig(d,i,minLiq)){i++;continue}
+    if(!tSig(d,i,minLiq,F)){i++;continue}
     if(i===d.length-1){state={type:"BUY",i};break}
     const en=d[i+1].o,sl=en-2*d[i].atr,x=tExit(d,i+1,sl);
     if(!x){state={type:"HOLD",i,en,sl,t:d[i+1].t};break}
     const pnl=(x.px-en)/en*100-cost-fund*3*(x.end-i);
-    tr.push({pnl,win:pnl>0,i,t:d[i].t,end:x.end});
+    tr.push({pnl,win:pnl>0,i,t:d[i].t,te:d[x.end].t,end:x.end});
     if(x.end===d.length-1){state={type:"JUAL",en,px:x.px,why:x.why,pnl,t:d[i+1].t};break}
     i=x.end+1;
   }
@@ -939,14 +963,15 @@ async function scanTrend(){
   if(scanning)return;scanning=true;$("scan").disabled=true;$("scan").textContent="Scanning…";$("bar").style.width="0";
   const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0;
   store.set("fee",$("fee").value);store.set("minLiq",$("minLiq").value);store.set("coins",$("coins").value);
-  const[{coins,src}]=await Promise.all([ajaibCoins(),loadMacro(),loadRate()]);
+  const F=tFilt();store.set("tFilt",F);
+  const[{coins,src},,,BR]=await Promise.all([ajaibCoins(),loadMacro(),loadRate(),btcRegime()]);
   const res=await pool(coins,5,async coin=>{
     const raw=await getJSON(`/api/v3/klines?symbol=${coin}USDT&interval=1d&limit=1000`);
     if(!raw||raw.length<270)return null;
     const all=kl(raw),d=closed(indicators(all));
     if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return null;
-    addHH55(d);enrich(d,[],new Map(),"1d",[]);
-    const{tr,state}=tSim(d,minLiq,fee,MODE==="futures"?Math.max(0,+$("flFund").value||0):0),L=d[d.length-1];
+    addHH55(d);enrich(d,[],new Map(),"1d",[]);tagBtc(d,"1d",BR);
+    const{tr,state}=tSim(d,minLiq,fee,MODE==="futures"?Math.max(0,+$("flFund").value||0):0,F),L=d[d.length-1];
     const lk=all[all.length-1],ref=lk.ct>=Date.now()?lk.o:lk.c;  /* harga buka hari ini = acuan beli */
     const st={...state};
     if(st.type==="BUY"){st.en=ref;st.sl=ref-2*L.atr}
@@ -963,7 +988,10 @@ async function scanTrend(){
   const A=labStats(all),IS=labStats(all.filter(t=>t.is)),OOS=labStats(all.filter(t=>!t.is)),EX=labStats(all.filter(t=>!top3.includes(t.c)));
   const why=[];if(A.n<200)why.push("trade < 200");if(!(A.avg>=.3))why.push("rata-rata < +0,3%");if(!(A.pf>=1.2))why.push("PF < 1,2");
   if(OOS.n<30)why.push("data baru < 30 trade");else if(!(OOS.avg>0))why.push("rugi di data baru");if(!(EX.avg>0))why.push("bergantung 3 koin");
-  TREND={A,IS,OOS,EX,pass:!why.length,why};
+  /* REM OTOMATIS: 50 trade terakhir yang sudah selesai (urut tanggal keluar). Rata-rata ≤ 0 = fase lemah */
+  const done=all.filter(t=>t.te).sort((a,b)=>a.te-b.te),R50=labStats(done.slice(-50)),Y1=labStats(done.filter(t=>t.te>Date.now()-365*864e5));
+  const weak=R50.n>=30&&!(R50.avg>0);
+  TREND={A,IS,OOS,EX,pass:!why.length,why,R50,Y1,weak,F};
   const ord={BUY:0,JUAL:1,HOLD:2,NONE:3};
   results.sort((a,b)=>ord[a.st.type]-ord[b.st.type]||(b.liq||0)-(a.liq||0));
   trendCounts();trendJournal(fee);renderStats();
@@ -973,7 +1001,7 @@ async function scanTrend(){
 }
 function trendCounts(){
   const c=k=>results.filter(r=>r.st&&r.st.type===k).length;
-  $("nBuy").textContent=TREND&&TREND.pass?c("BUY"):0;$("nWatch").textContent=c("JUAL");$("nAll").textContent=results.length;
+  $("nBuy").textContent=TREND&&TREND.pass&&!(MODE==="futures"&&TREND.weak)?c("BUY"):0;$("nWatch").textContent=c("JUAL");$("nAll").textContent=results.length;
 }
 function trendJournal(fee){
   for(const e of J){if(e.tf!=="trend"||e.state!=="open")continue;
@@ -985,7 +1013,9 @@ function trendJournal(fee){
     J.unshift({coin:r.coin,tf:"trend",v:2,t:r.t,lv:{en:r.st.en,sl:r.st.sl},score:0,state:"open",held:!(TREND&&TREND.pass)});}
   trimJ();store.set("jurnal",JSON.stringify(J));
 }
-const riskSize=(en,sl)=>{const m=+$("modal").value||0,rp=(+$("riskP").value||1)/100,d=(en-sl)/en;return m&&d>0?Math.min(m,m*rp/d):null};
+/* risiko per trade yang dipakai: diturunkan ke 0,5% saat fase lemah atau makro tidak aman */
+function effRisk(){const b=+$("riskP").value||1,why=[];if(TREND&&TREND.weak)why.push("fase lemah");if(M&&M.mode&&M.mode!=="aman")why.push("makro "+M.mode);return{r:why.length?Math.min(b,.5):b,why,base:b}}
+const riskSize=(en,sl)=>{const m=+$("modal").value||0,rp=effRisk().r/100,d=(en-sl)/en;return m&&d>0?Math.min(m,m*rp/d):null};
 function tChart(r,lines){
   const d=r.d,cs=d.map(b=>b.c),em=d.map(b=>b.e20),ex=lines.map(l=>l[1]).filter(Number.isFinite);
   let lo=Math.min(...d.map(b=>b.l),...ex),hi=Math.max(...d.map(b=>b.h),...ex);const pad=(hi-lo)*.06;lo-=pad;hi+=pad;r.yr=[lo,hi];
@@ -1000,12 +1030,12 @@ function tChart(r,lines){
 }
 /* leverage aman: harga likuidasi minimal 2x lebih jauh dari stop loss. Risiko per trade tetap dari Pengaturan. */
 function futCalc(en,sl){
-  const sd=(en-sl)/en,mm=.005,safe=Math.max(1,Math.min(10,Math.floor(1/(2*sd+mm)))),L=Math.max(1,Math.min(safe,+$("lev").value||3));
-  const n=riskSize(en,sl),fullN=(+$("modal").value||0)*(+$("riskP").value||1)/100/sd;
-  return{safe,L,n:fullN||null,m:fullN?fullN/L:null,liq:en*(1-1/L+mm)};
+  const sd=(en-sl)/en,mm=.005,thin=!(TREND&&TREND.OOS&&TREND.OOS.avg>=1),safe=Math.max(1,Math.min(thin?2:10,Math.floor(1/(2*sd+mm)))),L=Math.max(1,Math.min(safe,+$("lev").value||3));
+  const fullN=sd>0?(+$("modal").value||0)*effRisk().r/100/sd:0;
+  return{safe,L,thin,n:fullN||null,m:fullN?fullN/L:null,liq:en*(1-1/L+mm)};
 }
 function trendCard(r){
-  const s=r.st,px=live[r.coin]?.p??r.close,ok=TREND&&TREND.pass,c24=live[r.coin]?.chg??r.chg,S=r.stc;
+  const s=r.st,px=live[r.coin]?.p??r.close,fHeld=MODE==="futures"&&TREND&&TREND.weak,ok=TREND&&TREND.pass&&!fHeld,c24=live[r.coin]?.chg??r.chg,S=r.stc,ER=effRisk();
   const pos=POS.find(p=>p.coin===r.coin);
   let badge,head,rows,lines,act="";
   if(s.type==="BUY"){
@@ -1013,11 +1043,12 @@ function trendCard(r){
     const BL=MODE==="futures"?"LONG":"BUY";
     badge=ok?`<span class="badge b-BUY">${BL}</span>`:`<span class="badge b-WATCH">${BL} DITAHAN</span>`;
     const age=Math.max(0,(Date.now()-(r.t+864e5))/36e5),far=px>s.en*1.03;
-    head=ok?`<div class="st ok">Breakout 55 hari. ${MODE==="futures"?"Buka LONG":"Beli"} hari ini di sekitar harga buka (sinyal ${age<1?"baru saja":Math.floor(age)+" jam lalu"}).</div>${far?`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Harga sudah ${pct(px,s.en).toFixed(1)}% di atas harga buka. Risiko jadi lebih besar dari hitungan; lewati atau kecilkan ukuran.</div>`:""}`:`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Strategi sedang tidak lolos uji (${esc(TREND?TREND.why.join(", "):"")}). Jangan beli dulu.</div>`;
-    rows=[["Beli di sekitar",fmt(s.en),""],["Cut loss",fmt(s.sl),`${pct(s.sl,s.en).toFixed(1)}%`,"dn"],["Jual (ambil profit)","bila harian tutup di bawah EMA20","EMA20 kini "+fmt(r.e20),"t"],["Ukuran posisi",sz?fmtR(sz):"isi modal di Pengaturan","risiko "+(+$("riskP").value||1)+"% modal"]];
+    head=ok?`<div class="st ok">Breakout 55 hari. ${MODE==="futures"?"Buka LONG":"Beli"} hari ini di sekitar harga buka (sinyal ${age<1?"baru saja":Math.floor(age)+" jam lalu"}).</div>${far?`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Harga sudah ${pct(px,s.en).toFixed(1)}% di atas harga buka. Risiko jadi lebih besar dari hitungan; lewati atau kecilkan ukuran.</div>`:""}`:fHeld?`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Futures ditahan: fase lemah (50 trade terakhir rata-rata ${sgn(TREND.R50.avg)}). Kalau mau, ambil di Spot dengan risiko 0,5%.</div>`:`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Strategi sedang tidak lolos uji (${esc(TREND?TREND.why.join(", "):"")}). Jangan beli dulu.</div>`;
+    if(ok&&ER.why.length)head+=`<div class="held"><svg class="ic"><use href="#i-alert"/></svg>Risiko diturunkan ke ${String(ER.r).replace(".",",")}% modal (${esc(ER.why.join(", "))}).</div>`;
+    rows=[["Beli di sekitar",fmt(s.en),""],["Cut loss",fmt(s.sl),`${pct(s.sl,s.en).toFixed(1)}%`,"dn"],["Jual (ambil profit)","bila harian tutup di bawah EMA20","EMA20 kini "+fmt(r.e20),"t"],["Ukuran posisi",sz?fmtR(sz):"isi modal di Pengaturan","risiko "+String(ER.r).replace(".",",")+"% modal"]];
     if(MODE==="futures"){const F=futCalc(s.en,s.sl);
       rows=[["Arah","LONG","entry di sekitar "+fmt(s.en),"up"],["Stop loss",fmt(s.sl),`${pct(s.sl,s.en).toFixed(1)}%`,"dn"],["Take profit","tutup posisi bila harian tutup di bawah EMA20","EMA20 kini "+fmt(r.e20),"t"],
-        ["Leverage",F.L+"x",`maks. aman ${F.safe}x · isolated`,F.L>F.safe?"dn":""],["Margin",F.m?fmtR(F.m):"isi modal","nilai posisi "+(F.n?fmtR(F.n):"–")],["Likuidasi ±",fmt(F.liq),`${pct(F.liq,s.en).toFixed(1)}% · jauh di bawah SL`,"dn"]];
+        ["Leverage",F.L+"x",F.thin?"dibatasi 2x: keunggulan di data baru masih tipis":`maks. aman ${F.safe}x · isolated`,F.L>F.safe?"dn":""],["Margin",F.m?fmtR(F.m):"isi modal","nilai posisi "+(F.n?fmtR(F.n):"–")],["Likuidasi ±",fmt(F.liq),`${pct(F.liq,s.en).toFixed(1)}% · jauh di bawah SL`,"dn"]];
       lines.push(["sl",F.liq,"LIQ"])}
     act=pos?'<div class="note up"><svg class="ic"><use href="#i-check"/></svg> Sudah ada di Posisi saya</div>':`<button class="go buyb" data-buy="${esc(r.coin)}" type="button">${MODE==="futures"?"Saya sudah buka LONG":"Saya sudah beli"}</button>`;
   }else if(s.type==="HOLD"){
@@ -1091,9 +1122,10 @@ function renderTrendStats(){
   $("nWrL").textContent=TREND.A.n?`${TREND.A.n} trade · ${sgn(TREND.A.avg)}/trade`:"uji historis";
   const f=x=>x.n?`${x.n} · ${x.wr.toFixed(0)}% · <b class="${x.avg>=0?"up":"dn"}">${sgn(x.avg)}</b>`:"–";
   $("optBox").innerHTML=`<h3>Uji kelayakan Trend harian (trade · win rate · rata-rata)</h3>
-  <div class="scroll"><table class="opt"><tr><th>Data</th><th>Hasil</th></tr><tr><td>Data lama 70%</td><td>${f(TREND.IS)}</td></tr><tr><td>Data baru 30%</td><td>${f(TREND.OOS)}</td></tr><tr><td>Tanpa 3 koin terbaik</td><td>${f(TREND.EX)}</td></tr></table></div>
+  <div class="scroll"><table class="opt"><tr><th>Data</th><th>Hasil</th></tr><tr><td>Data lama 70%</td><td>${f(TREND.IS)}</td></tr><tr><td>Data baru 30%</td><td>${f(TREND.OOS)}</td></tr><tr><td>Tanpa 3 koin terbaik</td><td>${f(TREND.EX)}</td></tr><tr><td>12 bulan terakhir</td><td>${f(TREND.Y1)}</td></tr><tr><td><b>50 trade terakhir</b> (fase sekarang)</td><td>${f(TREND.R50)}</td></tr></table></div>
+  <div class="labsum ${TREND.weak?"no":TREND.R50.n<30?"":"ok"}">${TREND.R50.n<30?`<b>Fase terbaru belum bisa dinilai</b> (baru ${TREND.R50.n} trade selesai, perlu ≥ 30). Rem otomatis belum aktif.`:TREND.weak?`<b>Rem otomatis aktif: fase lemah.</b> 50 trade terakhir rata-rata ${sgn(TREND.R50.avg)}. Risiko Spot diturunkan ke 0,5% modal dan sinyal Futures ditahan sampai fase ini membaik. Aturan tidak diubah.`:`<b>Fase sekarang sehat.</b> 50 trade terakhir rata-rata ${TREND.R50.n?sgn(TREND.R50.avg):"–"}. Risiko normal dari Pengaturan.`}${TREND.F&&TREND.F!=="off"?` Filter BTC aktif: ${TREND.F==="ema200"?"di atas EMA200":"di atas EMA50"}.`:""}</div>
   <div class="labsum ${TREND.pass?"ok":"no"}">${TREND.pass?"<b>Lolos semua syarat</b> dengan data terbaru. Sinyal BUY aktif.":`<b>Tidak lolos:</b> ${esc(TREND.why.join(", "))}. Sinyal BUY ditahan.`}${TREND.A.wr!=null&&TREND.A.wr<45?" Win rate rendah itu normal untuk strategi ini: profit datang dari sedikit trade besar.":""}</div>
-  <p class="note">Catatan jujur: (1) koin yang diuji adalah koin teramai saat ini, koin yang dulu ramai lalu jatuh tidak ikut, jadi hasil nyata cenderung lebih kecil; (2) strategi ini dipilih dari 32 kombinasi di Lab, jadi bukti yang benar-benar independen hanya jurnal ke depan; (3) backtest menganggap cut loss terisi tepat di harganya, jadi pasang order stop di Ajaib, jangan menunggu notifikasi.</p>`;
+  <p class="note">Catatan jujur: (1) koin yang diuji adalah koin teramai saat ini, koin yang dulu ramai lalu jatuh tidak ikut, jadi hasil nyata cenderung lebih kecil; (2) strategi ini dipilih dari banyak kombinasi di Lab, jadi bukti yang benar-benar independen hanya jurnal ke depan; (3) backtest menganggap cut loss terisi tepat di harganya, jadi pasang order stop di Ajaib, jangan menunggu notifikasi.</p>`;
 }
 function setMode(m){
   MODE=m;store.set("mode",m);
@@ -1111,11 +1143,11 @@ function setMode(m){
 /* ---------- UJI KETAHANAN Trend harian ---------- */
 const RB_B=[40,55,70],RB_E=[15,20,30],RB_K=[1.5,2,3];
 /* simulasi Trend dengan parameter: breakout B hari, keluar tutup < EMA E, cut loss K ATR */
-function tSimP(x,B,E,K,minLiq,fee){
+function tSimP(x,B,E,K,minLiq,fee,F="off"){
   const d=x.d,hh=x.hh[B],em=x.em[E],tr=[],cost=2*fee*100;let i=210;
   while(i<d.length-1){
     const r=d[i];
-    if(!(r.c>hh[i]&&(r.liq==null||r.liq>=minLiq))){i++;continue}
+    if(!(r.c>hh[i]&&(r.liq==null||r.liq>=minLiq)&&fOK(r,F))){i++;continue}
     const en=d[i+1].o,sl=en-K*r.atr;let out=null,j=i+1;
     for(;j<d.length;j++){const b=d[j];
       if(b.l<=sl){out=Math.min(sl,b.o);break}
@@ -1143,18 +1175,18 @@ function portSim(tr,risk,P){
 let ROB=null,robRunning=false;
 async function runRobust(){
   if(robRunning)return;robRunning=true;$("robRun").disabled=true;
-  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(150,+$("labN").value||60)),P=Math.max(1,+$("robP").value||5);
+  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(200,+$("labN").value||100)),P=Math.max(1,+$("robP").value||5);
   store.set("robP",P);const msg=t=>{$("robMsg").textContent=t};
   try{
     msg("Mengambil daftar koin…");
-    const{coins}=await ajaibCoins(),list=coins.slice(0,N),X=[];let done=0;
+    const[{coins},BR]=await Promise.all([ajaibCoins(),btcRegime()]),list=coins.slice(0,N),X=[],F=tFilt();let done=0;
     await pool(list,5,async c=>{
       const raw=await getJSON(`/api/v3/klines?symbol=${c}USDT&interval=1d&limit=1000`).catch(()=>null);
       done++;msg(`Mengambil data harian: ${done}/${list.length} koin`);
       if(!raw||raw.length<300)return;
       const d=closed(indicators(kl(raw)));
       if(d.slice(-300).every(b=>b.c>.95&&b.c<1.05))return;
-      enrich(d,[],new Map(),"1d",[]);
+      enrich(d,[],new Map(),"1d",[]);tagBtc(d,"1d",BR);
       const cs=d.map(b=>b.c),em={},hh={};
       for(const E of RB_E)em[E]=ema(cs,E);
       for(const B of RB_B)hh[B]=d.map((_,i)=>{if(i<B)return Infinity;let m=-Infinity;for(let k=i-B;k<i;k++)m=Math.max(m,d[k].h);return m});
@@ -1163,13 +1195,17 @@ async function runRobust(){
     msg("Menghitung 27 variasi aturan…");await new Promise(r=>setTimeout(r,30));
     const grid=[];
     for(const B of RB_B)for(const E of RB_E)for(const K of RB_K){
-      const tr=X.flatMap(x=>tSimP(x,B,E,K,minLiq,fee));grid.push({B,E,K,s:labStats(tr),base:B===55&&E===20&&K===2,tr});
+      const tr=X.flatMap(x=>tSimP(x,B,E,K,minLiq,fee,F));grid.push({B,E,K,s:labStats(tr),base:B===55&&E===20&&K===2,tr});
     }
     const base=grid.find(g=>g.base),bt=base.tr;
     const avgs=grid.map(g=>g.s.avg??-99).sort((a,b)=>a-b),med=avgs[Math.floor(avgs.length/2)],posN=grid.filter(g=>(g.s.avg??-1)>0).length;
     const years={};for(const t of bt){const y=new Date(t.te).getUTCFullYear();(years[y]=years[y]||[]).push(t)}
     const yr=Object.keys(years).sort().map(y=>({y,s:labStats(years[y])}));
-    const stress=labStats(X.flatMap(x=>tSimP(x,55,20,2,minLiq,fee+.002)));
+    const stress=labStats(X.flatMap(x=>tSimP(x,55,20,2,minLiq,fee+.002,F)));
+    /* perbandingan filter tren BTC pada aturan dasar: semua data, data baru 30%, 12 bulan terakhir, simulasi modal */
+    const t0=Math.min(...X.map(x=>x.d[Math.min(210,x.d.length-1)].t)),t1=Math.max(...X.map(x=>x.d[x.d.length-1].t)),cutT=t0+(t1-t0)*.7;
+    const cmp=["off","ema50","ema200"].map(k=>{const tr=X.flatMap(x=>tSimP(x,55,20,2,minLiq,fee,k));
+      return{k,all:labStats(tr),oos:labStats(tr.filter(t=>t.te>=cutT)),y1:labStats(tr.filter(t=>t.tx>Date.now()-365*864e5)),p:portSim(tr,.01,P)}});
     const port=portSim(bt,.01,P),port05=portSim(bt,.005,P);
     let streak=0,maxS=0;for(const t of[...bt].sort((a,b)=>a.tx-b.tx)){if(t.pnl<=0){streak++;maxS=Math.max(maxS,streak)}else streak=0}
     const yBig=yr.filter(x=>x.s.n>=20),yPos=yBig.filter(x=>x.s.avg>0).length;
@@ -1179,7 +1215,7 @@ async function runRobust(){
       {n:"Stres biaya +0,2% per sisi",ok:(stress.avg??-1)>0&&(stress.pf??0)>=1.1,d:`rata-rata ${stress.avg==null?"–":sgn(stress.avg)}, PF ${stress.pf==null?"–":stress.pf.toFixed(2)} (syarat > 0 dan PF ≥ 1,1)`},
       {n:"Simulasi modal (risiko 1%)",ok:port.dd<=30&&port.eq>100,d:`modal akhir ${port.eq.toFixed(0)}% dari awal, penurunan terdalam −${port.dd.toFixed(1)}% (syarat ≤ 30%)`},
     ];
-    ROB={grid,med,posN,yr,stress,port,port05,maxS,checks,P,coins:X.length,at:new Date(),fee:fee*100,base:base.s};
+    ROB={grid,med,posN,yr,stress,port,port05,maxS,checks,P,coins:X.length,at:new Date(),fee:fee*100,base:base.s,cmp,F};
     renderRobust();msg("");
   }catch(e){msg("Gagal menjalankan uji. Cek koneksi lalu coba lagi.")}
   robRunning=false;$("robRun").disabled=false;
@@ -1200,6 +1236,9 @@ function renderRobust(){
   <h3>Simulasi modal (maks. ${R.P} posisi sekaligus)</h3>
   <div class="f4">${fig(P.eq.toFixed(0)+"%","modal akhir (risiko 1%)")+fig("−"+P.dd.toFixed(1)+"%","penurunan terdalam")+fig(P5.eq.toFixed(0)+"%","modal akhir (risiko 0,5%)")+fig("−"+P5.dd.toFixed(1)+"%","penurunan terdalam 0,5%")}</div>
   <p class="note">${P.taken} trade diambil, ${P.skip} terlewat karena posisi penuh, selama ${(P.days/365).toFixed(1)} tahun${P.cagr!=null?` (setara ${P.cagr>=0?"+":""}${P.cagr.toFixed(0)}% per tahun)`:""}. Kalah beruntun terpanjang: <b>${P.maxStreak}</b> trade di simulasi modal, <b>${R.maxS}</b> trade bila semua sinyal diambil. Penurunan dihitung dari trade yang sudah ditutup, jadi penurunan nyata di tengah jalan bisa lebih dalam.</p>
+  <h3>Filter tren BTC (aturan 55 / EMA20 / 2 ATR)</h3>
+  <div class="scroll"><table class="opt"><tr><th>Filter</th><th>Semua data</th><th>Data baru 30%</th><th>12 bulan terakhir</th><th>Modal (1%) · turun terdalam</th></tr>${(R.cmp||[]).map(c=>`<tr${c.k===R.F?' class="sel1"':""}><td>${{off:"Tanpa filter",ema50:"BTC > EMA50",ema200:"BTC > EMA200"}[c.k]}</td><td>${f(c.all)}</td><td>${f(c.oos)}</td><td>${f(c.y1)}</td><td>${c.p.eq.toFixed(0)}% · −${c.p.dd.toFixed(1)}%</td></tr>`).join("")}</table></div>
+  <p class="note">Pakai filter hanya bila lebih baik di <b>data baru</b> dan <b>12 bulan terakhir</b> tanpa merusak "semua data". Filter mengurangi jumlah trade, jadi jangan menilai dari win rate saja.</p>
   <h3>Stres biaya</h3>
   <p class="note">Biaya ${R.fee.toFixed(2)}% → ${R.base.avg==null?"–":sgn(R.base.avg)}/trade. Biaya ${(R.fee+.2).toFixed(2)}% → <b class="${(R.stress.avg??-1)>=0?"up":"dn"}">${R.stress.avg==null?"–":sgn(R.stress.avg)}</b>/trade.</p>
   <p class="note">${R.coins} koin · ${R.at.toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}. Catatan: koin dipilih dari yang teramai <i>saat ini</i>, jadi koin yang dulu ramai lalu jatuh tidak ikut diuji. Hasil nyata cenderung sedikit lebih buruk.</p>`;
@@ -1209,6 +1248,7 @@ function renderRobust(){
 const FL_ENTRY=[
   {id:"L20",dir:1,n:"LONG breakout 20 + volume",f:r=>r.c>r.hh&&r.vr>=1.5&&r.c>r.e200},
   {id:"L55",dir:1,n:"LONG breakout 55",f:r=>r.c>r.hh55},
+  {id:"L55B",dir:1,n:"LONG breakout 55 + BTC > EMA200",f:r=>r.c>r.hh55&&r.b200!==false},
   {id:"S20",dir:-1,n:"SHORT breakdown 20 + volume",f:r=>r.c<r.ll20&&r.vr>=1.5&&r.c<r.e200},
   {id:"S55",dir:-1,n:"SHORT breakdown 55",f:r=>r.c<r.ll55},
 ];
@@ -1233,11 +1273,11 @@ function fSim(d,i,dir,x,fee,fund,msBar){
 let FLAB=null,flRunning=false;
 async function runFutLab(){
   if(flRunning)return;flRunning=true;$("flRun").disabled=true;
-  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(150,+$("labN").value||60)),fund=Math.max(0,+$("flFund").value||0);
+  const fee=(+$("fee").value||0)/100,minLiq=+$("minLiq").value||0,N=Math.max(10,Math.min(200,+$("labN").value||100)),fund=Math.max(0,+$("flFund").value||0);
   store.set("flFund",$("flFund").value);const msg=t=>{$("flMsg").textContent=t};
   try{
     msg("Mengambil daftar koin…");
-    const{coins}=await ajaibCoins(),list=coins.slice(0,N),rows=[];
+    const[{coins},BR]=await Promise.all([ajaibCoins(),btcRegime()]),list=coins.slice(0,N),rows=[];
     for(const T of["4h","1d"]){
       let done=0;const data=[];
       await pool(list,5,async c=>{
@@ -1250,7 +1290,7 @@ async function runFutLab(){
           if(i>=55)for(let k=i-55;k<i;k++){h=Math.max(h,d[k].h);l=Math.min(l,d[k].l)}
           if(i>=20)for(let k=i-20;k<i;k++)l2=Math.min(l2,d[k].l);
           d[i].hh55=i>=55?h:Infinity;d[i].ll55=i>=55?l:-Infinity;d[i].ll20=i>=20?l2:-Infinity}
-        enrich(d,[],new Map(),T,[]);data.push({c,d});
+        enrich(d,[],new Map(),T,[]);tagBtc(d,T,BR);data.push({c,d});
       });
       if(!data.length)continue;
       const t0=Math.min(...data.map(x=>x.d[Math.min(210,x.d.length-1)].t)),t1=Math.max(...data.map(x=>x.d[x.d.length-1].t)),cutT=t0+(t1-t0)*.7;
@@ -1394,6 +1434,7 @@ function connectWS(){
 $("tf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   tf=b.dataset.v;[...$("tf").children].forEach(x=>x.classList.toggle("on",x===b));scan()});
 $("flt").addEventListener("change",()=>{store.set("flt",$("flt").value);render()});
+$("tFilt").addEventListener("change",()=>{store.set("tFilt",$("tFilt").value);if(MODE!=="swing"){clearTimeout(timer);scan()}});
 $("scan").addEventListener("click",scan);
 $("strong").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
   const el=document.getElementById("c-"+b.dataset.go);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.animate&&el.animate([{boxShadow:"0 0 0 3px var(--ac)"},{boxShadow:"0 0 0 0 transparent"}],{duration:1600})}});
@@ -1421,7 +1462,7 @@ $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b
 addEventListener("hashchange",()=>go(location.hash.slice(1)));
 go(location.hash.slice(1));
 renderStats();
-$("labN").value=store.get("labN")||"60";
+$("labN").value=store.get("labN")||"100";
 $("labRun").addEventListener("click",runLab);
 $("robP").value=store.get("robP")||"5";
 $("robRun").addEventListener("click",runRobust);
@@ -1443,7 +1484,8 @@ $("robCopy").addEventListener("click",async()=>{
     "variasi (B,E,K): "+ROB.grid.map(g=>`${g.B}/${g.E}/${g.K}=${g.s.avg==null?"-":g.s.avg.toFixed(2)}%(${g.s.n})`).join(" "),
     "per tahun: "+ROB.yr.map(x=>`${x.y}=${s(x.s)}`).join(" ; "),
     `modal: risiko1% akhir ${ROB.port.eq.toFixed(0)}% dd ${ROB.port.dd.toFixed(1)}% streak ${ROB.port.maxStreak} diambil ${ROB.port.taken} lewat ${ROB.port.skip} hari ${ROB.port.days.toFixed(0)}; risiko0.5% akhir ${ROB.port05.eq.toFixed(0)}% dd ${ROB.port05.dd.toFixed(1)}%`,
-    `stres biaya: ${s(ROB.stress)} | dasar: ${s(ROB.base)} | kalah beruntun semua sinyal ${ROB.maxS}`].join("\n");
+    `stres biaya: ${s(ROB.stress)} | dasar: ${s(ROB.base)} | kalah beruntun semua sinyal ${ROB.maxS}`,
+    `filter dipakai: ${ROB.F}`,...(ROB.cmp||[]).map(c=>`filter ${c.k}: semua ${s(c.all)} | baru ${s(c.oos)} | 12bln ${s(c.y1)} | modal ${c.p.eq.toFixed(0)}% dd ${c.p.dd.toFixed(1)}%`)].join("\n");
   try{await navigator.clipboard.writeText(txt);$("robCopy").textContent="Tersalin ✓";setTimeout(()=>$("robCopy").textContent="Salin hasil uji",2500)}
   catch(e){const o=$("jOut");o.style.display="block";o.value=txt;o.select()}
 });
@@ -1462,7 +1504,7 @@ $("cur").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 $("rateMan").value=store.get("rateMan")||"";
 $("rateMan").addEventListener("change",async()=>{store.set("rateMan",$("rateMan").value);await loadRate();if(results.length)render()});
 const macroChanged=()=>{computeMacro();if(results.length){applySignals();render()}};
-for(const id of["fed","pol","bi"])$(id).addEventListener("change",()=>{store.set(id,$(id).value);macroChanged()});
+for(const id of["fed","pol","bi","boj"])$(id).addEventListener("change",()=>{store.set(id,$(id).value);macroChanged()});
 $("minS").addEventListener("change",()=>{store.set("minS",$("minS").value);if(results.length){applySignals();render()}});
 for(const id of["auto","maxPos"])$(id).addEventListener("change",()=>{store.set(id,id==="auto"?($(id).checked?"1":"0"):$(id).value);
   if(results.length){for(const r of results){r.tr=r.trBy[thUsed()]||r.tr;r.st=stats(r.tr)}applySignals();renderStats();render()}});

@@ -18,7 +18,10 @@ Pengaturan (GitHub > Settings > Secrets and variables > Actions):
   Secret   NTFY_TOPIC   nama topik ntfy rahasia Anda (wajib)
   Variable FED          naik / tahan / turun     (default: naik)
   Variable POL          tenang / isu / krisis    (default: tenang)
-  Variable MAX_COINS    jumlah koin teramai      (default: 100)
+  Variable MAX_COINS    jumlah koin teramai      (default: 150)
+  Variable BOJ          naik / tahan             (default: naik)
+  Variable TREND_FILTER off / ema200 / ema50     (default: off) filter tren BTC
+  Variable SWING_NOTIF  on untuk menyalakan notifikasi swing (default: mati)
   Variable FEE          biaya per transaksi %    (default: 0.2)
   Variable MIN_LIQ      likuiditas min 24j USD   (default: 1000000)
   Variable MAX_POS      maks. kandidat dikirim   (default: 2)
@@ -51,6 +54,8 @@ WIB = timezone(timedelta(hours=7))
 # Jadwal resmi (UTC): FOMC federalreserve.gov, CPI bls.gov, RDG BI bi.go.id
 EVENTS = [
     ("Keputusan suku bunga BI (RDG)", "2026-12-16T07:00:00", 2),
+    ("Data inflasi PCE + PDB AS (BEA)", "2026-12-23T13:30:00", 3),
+    ("Jatuh tempo opsi kripto akhir tahun", "2026-12-25T08:00:00", 2),
     ("Data inflasi AS (CPI)", "2027-01-13T13:30:00", 3),
     ("Keputusan suku bunga The Fed", "2027-01-27T19:00:00", 3),
     ("Data inflasi AS (CPI)", "2027-02-11T13:30:00", 3),
@@ -324,11 +329,12 @@ def stats(tr):
 # --------------------------------------------------------------------------- #
 def macro(btc1d):
     pts, notes = 0, []
-    fed, pol, bi = env("FED", "naik"), env("POL", "tenang"), env("BI", "naik")
+    fed, pol, bi, boj = env("FED", "naik"), env("POL", "tenang"), env("BI", "naik"), env("BOJ", "naik")
     pts += {"naik": 25, "tahan": 10, "turun": 0}.get(fed, 25)
     pts += {"naik": 10, "tahan": 5, "turun": 0}.get(bi, 10)
+    pts += 10 if boj == "naik" else 0
     pts += {"tenang": 0, "isu": 15, "krisis": 35}.get(pol, 0)
-    notes.append(f"The Fed {fed}, BI {bi}, politik {pol}")
+    notes.append(f"The Fed {fed}, BI {bi}, BoJ {boj}, politik {pol}")
     now = datetime.now(timezone.utc)
     ep = 0
     for n, t, imp in EVENTS:
@@ -409,7 +415,7 @@ def main():
     test = env("TEST", "false").lower() == "true"
     fee = float(env("FEE", "0.2")) / 100
     min_liq = float(env("MIN_LIQ", "1000000"))
-    max_n = max(10, min(300, int(float(env("MAX_COINS", "100")))))
+    max_n = max(10, min(300, int(float(env("MAX_COINS", "150")))))
     url = env("SCANNER_URL", "")
 
     coins = top_coins(max_n)
@@ -442,20 +448,21 @@ def main():
             recs.append(dict(coin=coin, px=k4[-1]["c"], e4=E[len(d4) - 1],
                              e1=eval_bar(d1, len(d1) - 1, min_liq, "1d"),
                              trBy={th: backtest(d4, E, th, fee) for th in TH},
-                             cut=int(210 + (len(d4) - 210) * .7)))
+                             t0=d4[min(210, len(d4) - 1)]["t"], t1=d4[-1]["t"], d4t=[x["t"] for x in d4]))
         except Exception as e:  # noqa: BLE001
             print(f"  {coin}: {e}")
         time.sleep(0.1)
 
     # walk-forward: skor minimal terbaik di 70% data lama, diuji di 30% data terbaru
     rows = []
+    cut_t = min(r["t0"] for r in recs) + (max(r["t1"] for r in recs) - min(r["t0"] for r in recs)) * .7 if recs else 0
     for th in TH:
-        allt = [dict(o, isd=o["i"] < r["cut"]) for r in recs for o in r["trBy"][th]]
+        allt = [dict(o, isd=r["d4t"][o["i"]] < cut_t) for r in recs for o in r["trBy"][th]]
         rows.append(dict(th=th, is_=stats([o for o in allt if o["isd"]]), oos=stats([o for o in allt if not o["isd"]])))
     ok = [x for x in rows if x["is_"]["n"] >= 30 and x["is_"]["avg"] > 0] or [x for x in rows if x["is_"]["n"] >= 10]
     best = max(ok, key=lambda x: x["is_"]["avg"]) if ok else next(x for x in rows if x["th"] == 70)
     mn = best["th"]
-    weak = best["oos"]["n"] >= 10 and best["oos"]["avg"] <= 0
+    weak = bool(best["is_"]["n"] and best["is_"]["avg"] <= 0) or best["oos"]["n"] < 10 or best["oos"]["avg"] <= 0
     print(f"Walk-forward: skor min {mn}, data baru {best['oos']}, lemah={weak}")
     eff = mn + adj
 
@@ -523,9 +530,24 @@ def t_exit(d, i0, sl):
     return None
 
 
-def t_sim(d, min_liq, fee):
+def btc_regime():
+    """kondisi BTC harian per tanggal: di atas EMA200 / EMA50 (None bila belum cukup data)"""
+    b = closed(klines("BTCUSDT", "1d", 1000))
+    c = [x["c"] for x in b]; e2, e5 = ema(c, 200), ema(c, 50)
+    return {x["t"]: (c[i] > e2[i] if i >= 200 else None, c[i] > e5[i] if i >= 50 else None) for i, x in enumerate(b)}
+
+
+def f_ok(r, flt):
+    if flt == "ema200":
+        return r.get("b200") is not False
+    if flt == "ema50":
+        return r.get("b50") is not False
+    return True
+
+
+def t_sim(d, min_liq, fee, flt="off"):
     tr, i, cost, state = [], 210, 2 * fee * 100, dict(type="NONE")
-    sig = lambda k: d[k]["c"] > d[k]["hh55"] and (d[k]["liq"] is None or d[k]["liq"] >= min_liq)  # noqa: E731
+    sig = lambda k: d[k]["c"] > d[k]["hh55"] and (d[k]["liq"] is None or d[k]["liq"] >= min_liq) and f_ok(d[k], flt)  # noqa: E731
     while i < len(d):
         if not sig(i):
             i += 1; continue
@@ -535,7 +557,7 @@ def t_sim(d, min_liq, fee):
         if x is None:
             state = dict(type="HOLD", en=en, sl=sl); break
         pnl = (x["px"] - en) / en * 100 - cost
-        tr.append(dict(pnl=pnl, win=pnl > 0, i=i, t=d[i]["t"]))
+        tr.append(dict(pnl=pnl, win=pnl > 0, i=i, t=d[i]["t"], te=d[x["end"]]["t"]))
         if x["end"] == len(d) - 1:
             state = dict(type="JUAL", en=en, px=x["px"], why=x["why"], pnl=pnl); break
         i = x["end"] + 1
@@ -557,9 +579,14 @@ def main_trend():
     test = env("TEST", "false").lower() == "true"
     fee = float(env("FEE", "0.2")) / 100
     min_liq = float(env("MIN_LIQ", "1000000"))
-    max_n = max(10, min(300, int(float(env("MAX_COINS", "100")))))
+    max_n = max(10, min(300, int(float(env("MAX_COINS", "150")))))
     modal = float(env("MODAL", "0") or 0); risk_p = float(env("RISK_PCT", "1")) / 100
     lev = max(1, int(float(env("LEVERAGE", "3"))))
+    flt = env("TREND_FILTER", "off").lower()
+    try:
+        br = btc_regime()
+    except Exception as e:  # noqa: BLE001
+        br = {}; print(f"Data BTC untuk filter gagal: {e}")
     url = env("SCANNER_URL", "")
     coins = top_coins(max_n); rate = idr_rate()
     try:
@@ -576,7 +603,9 @@ def main_trend():
                 continue
             d = closed(indicators(raw))
             add_hh55(d); enrich(d, [], {}, "1d")
-            tr, st = t_sim(d, min_liq, fee)
+            for r_ in d:
+                r_["b200"], r_["b50"] = br.get(r_["t"], (None, None))
+            tr, st = t_sim(d, min_liq, fee, flt)
             for t in tr:
                 t["c"] = coin
             allt += tr
@@ -607,7 +636,19 @@ def main_trend():
     elif not (OOS["avg"] or -1) > 0: why.append("rugi di data baru")
     if not (EX["avg"] or -1) > 0: why.append("bergantung 3 koin")
     ok = not why
-    print(f"Uji kelayakan: {A} | data baru {OOS} | tanpa 3 koin {EX} | lolos={ok}")
+    # REM OTOMATIS: 50 trade terakhir yang sudah selesai. Rata-rata <= 0 = fase lemah
+    done = sorted(allt, key=lambda t: t["te"])
+    R50 = lab_stats(done[-50:])
+    weak = R50["n"] >= 30 and not (R50["avg"] or -1) > 0
+    base_r = risk_p
+    rnote = []
+    if weak: rnote.append("fase lemah")
+    if mode in ("waspada", "bahaya"): rnote.append(f"makro {mode}")
+    if rnote: risk_p = min(risk_p, .005)
+    thin = not ((OOS["avg"] or -1) >= 1)
+    phase = (f"Fase sekarang (50 trade terakhir): {R50['n']} trade, rata-rata {(R50['avg'] or 0):+.2f}%"
+             + (" -> REM AKTIF" if weak else "") + (f" | filter BTC: {flt}" if flt != "off" else ""))
+    print(f"Uji kelayakan: {A} | data baru {OOS} | tanpa 3 koin {EX} | lolos={ok} | {phase}")
     nw = datetime.now(WIB)
     stamp = f"{nw.day} {'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split()[nw.month - 1]} {nw:%H:%M} WIB"
     buys = sorted([r for r in recs if r["st"]["type"] == "BUY"], key=lambda r: -r["liq"])
@@ -617,14 +658,16 @@ def main_trend():
         for r in buys[:8]:
             s = r["st"]; slp = (s["en"] - s["sl"]) / s["en"]
             size = f" | posisi ~{rp(min(modal, modal * risk_p / slp) / rate, rate)}" if modal and rate and slp > 0 else ""
-            safe = max(1, min(10, int(1 / (2 * slp + .005)))) if slp > 0 else 1
+            safe = max(1, min(2 if thin else 10, int(1 / (2 * slp + .005)))) if slp > 0 else 1
             L = min(lev, safe); liq = s["en"] * (1 - 1 / L + .005)
             marg = f", margin ~{rp(modal * risk_p / slp / L / rate, rate)}" if modal and rate and slp > 0 else ""
-            lines.append(f"{r['coin']}\n  SPOT: beli ~{rp(s['en'], rate)} | CL {rp(s['sl'], rate)} ({-slp * 100:.1f}%) | jual bila harian tutup < EMA20 (kini {rp(r['e20'], rate)}){size}\n"
-                         f"  FUTURES: LONG {L}x isolated (maks aman {safe}x){marg}, likuidasi ~{rp(liq, rate)} | SL & TP sama dengan spot")
+            fut = ("  FUTURES: DITAHAN (fase lemah). Ambil di spot saja." if weak else
+                   f"  FUTURES: LONG {L}x isolated (maks {safe}x{', dibatasi karena keunggulan tipis' if thin else ''}){marg}, likuidasi ~{rp(liq, rate)} | SL & TP sama dengan spot")
+            lines.append(f"{r['coin']}\n  SPOT: beli ~{rp(s['en'], rate)} | CL {rp(s['sl'], rate)} ({-slp * 100:.1f}%) | jual bila harian tutup < EMA20 (kini {rp(r['e20'], rate)}){size}\n" + fut)
         more = f"\n+{len(buys) - 8} koin lain, lihat web scanner." if len(buys) > 8 else ""
-        notify(topic, f"BUY / LONG hari ini: {', '.join(r['coin'] for r in buys[:5])}",
-               "\n".join(lines) + more + f"\n\nStrategi lolos uji ({A['n']} trade, rata-rata {A['avg']:+.2f}%/trade). {stamp}\n{mline}\n"
+        notify(topic, f"{'BUY' if weak else 'BUY / LONG'} hari ini: {', '.join(r['coin'] for r in buys[:5])}",
+               "\n".join(lines) + more + f"\n\nStrategi lolos uji ({A['n']} trade, rata-rata {A['avg']:+.2f}%/trade). {stamp}\n{mline}\n{phase}\n"
+               + (f"Risiko diturunkan ke {risk_p * 100:.1f}% modal ({', '.join(rnote)}).\n" if rnote and base_r > risk_p else "")
                + ("Makro BAHAYA: kecilkan ukuran posisi (risiko 0,5%) atau tunggu.\n" if mode == "bahaya" else "")
                + "Masuk sebelum harga naik >3% dari harga buka. Pasang order stop di Ajaib. Futures: LONG saja, jangan buka koin yang sama di spot dan futures. "
                "Win rate strategi ini rendah (sering kena CL kecil), profit dari sedikit trade besar. Bukan nasihat keuangan.", url)
@@ -636,7 +679,7 @@ def main_trend():
         msg = (f"Robot Trend harian berjalan. {len(recs)} koin dipindai.\n"
                f"BUY: {len(buys)} | JUAL: {len(sells)} | posisi berjalan: {sum(r['st']['type'] == 'HOLD' for r in recs)}\n"
                f"Uji kelayakan: {'LOLOS' if ok else 'TIDAK LOLOS (' + ', '.join(why) + ')'}\n"
-               f"Semua data: {A['n']} trade, win {A['wr'] or 0:.0f}%, rata-rata {A['avg'] or 0:+.2f}%/trade.\n{mline}\n"
+               f"Semua data: {A['n']} trade, win {A['wr'] or 0:.0f}%, rata-rata {A['avg'] or 0:+.2f}%/trade.\n{phase}\n{mline}\n"
                + ("BUY ditahan karena strategi sedang tidak lolos uji.\n" if buys and not ok else "") + stamp)
         notify(topic, "Status robot scanner", msg, url, priority="default")
     print(f"Selesai: {len(buys)} BUY, {len(sells)} JUAL, lolos={ok}")
