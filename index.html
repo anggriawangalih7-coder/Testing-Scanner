@@ -151,6 +151,22 @@ select:focus,input:focus,textarea:focus{border-color:var(--ac)}
 .sbody{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .sbody.drag{transition:none}
 </style>
+<style>
+/* ===== v22: kandidat potensial ===== */
+.cd{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cdc{all:unset;box-sizing:border-box;cursor:pointer;font-family:Inter,system-ui,sans-serif;color:var(--ink);display:grid;gap:9px;padding:13px 14px;border-radius:16px;background:linear-gradient(160deg,#16223a,var(--pn) 70%);border:1px solid #4d8dff44;box-shadow:0 10px 30px #0006;transition:transform .15s,border-color .2s}
+.cdc:hover{border-color:#4d8dff99}.cdc:active{transform:scale(.98)}
+.cdt{display:flex;align-items:center;gap:10px}
+.cdt .av{width:34px;height:34px;border-radius:10px;font-size:11px}
+.cdt>div:nth-child(2){flex:1;min-width:0}.cdt b{font-size:15px}.cdt small{display:block;font-size:12px;color:var(--mute)}
+.cdt .sc{flex:none;margin-left:auto;text-align:right;font:700 18px "JetBrains Mono",monospace;color:#ffb020}
+.cdt .sc small{font:500 10px Inter,sans-serif;color:var(--mute)}
+.cdb{height:6px;border-radius:6px;background:var(--pn3);overflow:hidden}
+.cdb i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffb020,#19c37d);animation:gw .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.cdk{display:flex;flex-wrap:wrap;gap:5px}
+.cdk span{font-size:11px;font-weight:600;border-radius:7px;padding:3px 7px;background:var(--upbg);color:var(--up)}
+.cdn{grid-column:1/-1;margin:0 2px;font-size:12px;color:var(--mute);line-height:1.5}
+</style>
 <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
 <div class="wrap">
   <section class="pulse" id="pulse" data-view="sinyal">
@@ -1104,11 +1120,12 @@ function renderLab(){
    CL   : 2 ATR di bawah harga beli (tetap)
    JUAL : candle harian tutup di bawah EMA20 (ambil profit / keluar), atau sudah 100 hari
    Tanpa target profit tetap: profit dibiarkan berjalan selama tren naik. */
-let MODE="trend",TREND=null,POS=[],BTCNOW=null,BTCD=null,BTCL=null;
+let MODE="trend",TREND=null,POS=[],BTCNOW=null,BTCD=null,BTCL=null,BTCS=new Map();
 async function btcRegime(){
   const raw=await getJSON("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000").catch(()=>null);const m=new Map();
   if(!raw)return m;const b=closed(kl(raw)),c=b.map(x=>x.c),e2=ema(c,200),e5=ema(c,50);
   b.forEach((x,i)=>m.set(x.t,{a200:i>=200?x.c>e2[i]:null,a50:i>=50?x.c>e5[i]:null}));
+  BTCS=new Map(b.map(x=>[x.t,x.c]));
   const n=b.length-1;if(n>=0)BTCNOW={c:c[n],e50:e5[n],e200:e2[n],a50:n>=50?c[n]>e5[n]:null,a200:n>=200?c[n]>e2[n]:null};return m;
 }
 /* harian: kondisi BTC di tanggal yang sama (tutup bersamaan); 4 jam: kondisi BTC hari sebelumnya yang sudah tutup */
@@ -1325,6 +1342,8 @@ function renderTrend(){
   if(top.length)h+=`<div class="secT">Sinyal hari ini <span class="cnt">${top.length}</span></div>`+top.map(r=>cardFor(r)).join("");
   else if(!q)h+=`<div class="empty">Belum ada sinyal BUY atau JUAL hari ini.<br>Scanner mengecek lagi otomatis; robot mengirim notifikasi tiap 07.10 WIB.</div>`;
   const pool=results.filter(mq);
+  {const C=cands();if(!q||C.some(mq)){const CC=C.filter(mq);
+    h+=`<div class="secT">Kandidat potensial <span class="cnt" style="background:var(--acbg,#4d8dff22);color:var(--ac)">${CC.length}</span></div>`+candHTML(CC)}}
   if(LV==="heat")h+=`<div class="secT">Heatmap pasar <span class="cnt" style="background:var(--pn3);color:var(--ink)">${pool.length}</span></div>`+heatHTML(pool);
   else if(LV==="radar")h+=`<div class="secT">Radar breakout</div>`+radarHTML(pool);
   else if(rest.length)h+=`<div class="secT">${f==="all"?"Watchlist":"Posisi strategi berjalan"} <span class="cnt" style="background:var(--pn3);color:var(--ink)">${rest.length}</span></div><div class="wl">${rest.map(rowHTML).join("")}</div>`;
@@ -1845,7 +1864,7 @@ function radarHTML(list){
   if(!a.length)return'<div class="empty">Tidak ada koin yang sedang menunggu breakout.</div>';
   const F=tFilt(),blk=F!=="off"&&BTCNOW&&(F==="ema50"?BTCNOW.a50===false:BTCNOW.a200===false);
   return`<div class="rd"><div class="rdh"><span>15 koin paling dekat sinyal BUY</span><span>jarak ke breakout 55 hari</span></div>${a.map(({r,d},i)=>{const w=Math.max(4,Math.min(100,100-Math.max(0,d)*6.5));
-    return`<button class="rdr" type="button" data-open="${esc(r.coin)}"><b>${esc(r.coin)}</b><span class="tr"><i class="${d<=2?"hot":""}" style="width:${w.toFixed(0)}%;animation-delay:${i*40}ms"></i></span><span class="dv ${d<=2?"up":""}">${d<=0?"tembus":"+"+d.toFixed(1)+"%"}</span></button>`}).join("")}</div>
+    return`<button class="rdr" type="button" data-open="${esc(r.coin)}"><b>${CANDSET.has(r.coin)?'<span style="color:#ffb020">★</span> ':""}${esc(r.coin)}</b><span class="tr"><i class="${d<=2?"hot":""}" style="width:${w.toFixed(0)}%;animation-delay:${i*40}ms"></i></span><span class="dv ${d<=2?"up":""}">${d<=0?"tembus":"+"+d.toFixed(1)+"%"}</span></button>`}).join("")}</div>
   <p class="note" style="grid-column:1/-1;margin:2px 2px 0">BUY baru sah kalau candle harian <b>tutup</b> di atas level breakout${blk?", dan saat ini <b class=\"dn\">filter BTC sedang memblok BUY</b>":""}. Ketuk koin untuk rencana dan kalkulator posisi.</p>`;
 }
 
@@ -1863,6 +1882,53 @@ function radarHTML(list){
   sb.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||sb.scrollTop>0){sb.style.transform="";return}sb.classList.add("drag");sb.style.transform=`translateY(${dy}px)`},{passive:true});
   sb.addEventListener("touchend",()=>{if(y0==null)return;y0=null;sb.classList.remove("drag");if(dy>110){sb.style.transform="translateY(100%)";setTimeout(()=>{closeSheet();sb.style.transform=""},220)}else sb.style.transform=""});
 })();
+
+
+/* ================= v22: KANDIDAT POTENSIAL (daftar pantau, BUKAN sinyal) =================
+   Syarat (semua harus terpenuhi):
+   1. dekat breakout 55 hari: jarak <= 5%
+   2. tren rapi: harga di atas EMA20 dan EMA20 naik dibanding 5 hari lalu
+   3. tidak terlalu panas: naik <= 15% dalam 3 hari dan <= 2,5 ATR di atas EMA20
+   4. lebih kuat dari BTC: kenaikan 20 hari koin > kenaikan 20 hari BTC
+   5. ramai: volume 24 jam >= US$2 juta (atau 2x batas likuiditas)
+   + koin biasa: riwayat >= 300 hari, bukan token emas/stablecoin */
+var CEXC=/^(XAUT|PAXG|USD1|FDUSD|TUSD|USDP|USDC|USDT|DAI|EURI|AEUR|BFUSD|XUSD|RLUSD|USDE)$/;
+var CANDSET=new Set();
+function cands(){
+  if(MODE==="swing"||!results.length)return[];
+  const minL=+$("minLiq").value||0,out=[];
+  for(const r of results){
+    if(r.st.type!=="NONE"||!r.dAll||r.dAll.length<300||CEXC.test(r.coin)||!Number.isFinite(r.hh55))continue;
+    const d=r.dAll,n=d.length-1,b=d[n],px=live[r.coin]?.p??b.c,dist=pct(r.hh55,px);
+    const slope=d[n-5]?pct(b.e20,d[n-5].e20):0,r3=d[n-3]?pct(px,d[n-3].c):0,ext=(px-b.e20)/(r.atr||Infinity);
+    const c20=d[n-20],ret20=c20?pct(px,c20.c):null,b0=BTCS.get(c20?.t),b1=BTCS.get(b.t),bret=b0&&b1?pct(BTCL?.p??b1,b0):null,rs=ret20!=null&&bret!=null?ret20-bret:null;
+    const liq=r.liq||0,liqOK=liq>=Math.max(2e6,minL*2);
+    const ok={near:dist<=5,trend:px>b.e20&&slope>0,calm:r3<=15&&ext<=2.5,strong:rs!=null&&rs>0,liq:liqOK};
+    if(!Object.values(ok).every(Boolean))continue;
+    const score=Math.round((5-Math.max(0,dist))/5*40+Math.min(30,Math.max(0,rs))+Math.min(15,slope*3)+Math.min(15,liq/2e6));
+    out.push({r,dist,slope,r3,rs,liq,score});
+  }
+  out.sort((a,b)=>b.score-a.score);const top=out.slice(0,6);CANDSET=new Set(top.map(x=>x.r.coin));
+  if(top.length)candLog(top);return top;
+}
+function candHTML(C){
+  const F=tFilt(),blk=F!=="off"&&BTCNOW&&(F==="ema50"?BTCNOW.a50===false:BTCNOW.a200===false),ev=candEval();
+  const foot=`<p class="cdn"><b>Ini daftar pantau, bukan sinyal BUY.</b> Koin di sini lolos 5 syarat: dekat breakout (≤ 5%), tren rapi di atas EMA20 yang naik, belum terlalu panas, lebih kuat dari BTC dalam 20 hari, dan ramai. Logika ini <b>belum teruji</b> seperti strategi utama; beli tetap menunggu sinyal BUY${blk?' (saat ini <span class="dn">filter BTC memblok BUY</span>)':""}. ${ev?`Riwayat kandidat: <b>${ev.n}</b> tercatat, <b>${ev.buy.toFixed(0)}%</b> menjadi sinyal BUY dalam 10 hari, harga rata-rata <b class="${ev.ret>=0?"up":"dn"}">${sgn(ev.ret)}</b> setelah 10 hari${ev.n<30?" (belum cukup untuk menilai)":""}.`:"Riwayat kandidat mulai dicatat hari ini untuk menguji logika ini."}</p>`;
+  if(!C.length)return`<div class="empty" style="grid-column:1/-1">Belum ada koin yang memenuhi kelima syarat. Ini wajar saat pasar sedang lemah.</div>`+foot;
+  return`<div class="cd">${C.map(x=>{const r=x.r,w=Math.max(6,100-Math.max(0,x.dist)*18);
+    return`<button class="cdc" type="button" data-open="${esc(r.coin)}"><div class="cdt"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div><div><b>${esc(r.coin)}</b><small>${x.dist<=0?"di atas level, tunggu tutup":`+${x.dist.toFixed(1)}% lagi ke breakout`}</small></div><div class="sc">${x.score}<small>skor pantau</small></div></div>
+    <div class="cdb"><i style="width:${w.toFixed(0)}%"></i></div>
+    <div class="cdk"><span>✓ dekat breakout</span><span>✓ tren rapi</span><span>✓ belum panas</span><span>✓ ${x.rs>=0?"+":""}${x.rs.toFixed(1)}% vs BTC</span><span>✓ ramai</span></div></button>`}).join("")}</div>`+foot;
+}
+/* catat kandidat per hari untuk menguji logika ini secara jujur */
+function candLog(C){let L=[];try{L=JSON.parse(store.get("candLog")||"[]")}catch(e){}
+  let ch=false;for(const x of C){const d=x.r.dAll,b=d[d.length-1];if(!L.some(z=>z.c===x.r.coin&&z.t===b.t)){L.push({c:x.r.coin,t:b.t,p:b.c});ch=true}}
+  if(ch){L=L.slice(-600);store.set("candLog",JSON.stringify(L))}}
+function candEval(){let L=[];try{L=JSON.parse(store.get("candLog")||"[]")}catch(e){}
+  const minLiq=+$("minLiq").value||0,F=tFilt();let n=0,buy=0,sum=0;
+  for(const z of L){const r=results.find(x=>x.coin===z.c);if(!r||!r.dAll)continue;const d=r.dAll,k=d.findIndex(b=>b.t===z.t);if(k<0||k+10>=d.length)continue;
+    n++;sum+=pct(d[k+10].c,d[k].c);for(let j=k+1;j<=k+10;j++)if(tSig(d,j,minLiq,F)){buy++;break}}
+  return n?{n,buy:buy/n*100,ret:sum/n}:null}
 
 /* ================= JURNAL TRADE MANUAL ================= */
 let MJ=[];try{MJ=JSON.parse(store.get("myj")||"[]")}catch(e){}
