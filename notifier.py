@@ -329,7 +329,7 @@ def stats(tr):
 # --------------------------------------------------------------------------- #
 def macro(btc1d):
     pts, notes = 0, []
-    fed, pol, bi, boj = env("FED", "naik"), env("POL", "tenang"), env("BI", "naik"), env("BOJ", "naik")
+    fed, pol, bi, boj = env("FED", "naik"), env("POL", "isu"), env("BI", "naik"), env("BOJ", "naik")
     pts += {"naik": 25, "tahan": 10, "turun": 0}.get(fed, 25)
     pts += {"naik": 10, "tahan": 5, "turun": 0}.get(bi, 10)
     pts += 10 if boj == "naik" else 0

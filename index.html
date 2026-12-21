@@ -447,7 +447,7 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
           <label>Politik / regulasi
             <select id="pol"><option value="tenang">Tenang</option><option value="isu">Ada isu panas</option><option value="krisis">Krisis / perang / larangan</option></select></label>
         </div>
-        <p class="note" id="fedNote"><b>Kondisi per 19 Des 2026:</b> The Fed menaikkan bunga ke 4–4,25% (9 Des) dan pasar kini memperkirakan sekitar 80–85% peluang naik lagi pada 27 Jan 2027. BI menaikkan BI-Rate ke 6,25% (16 Des). Bank of Japan menaikkan bunga lagi (18 Des), dan dana ETF Bitcoin AS terus keluar (sekitar US$1,15 miliar dalam 6 hari). Bitcoin sempat jatuh ke sekitar US$44 ribu lalu memantul ke sekitar US$47 ribu, tapi masih turun sekitar 26% dalam sebulan dan indeks Fear &amp; Greed di 12 (sangat takut). Pantulan tajam di pasar turun sering tidak bertahan. Ubah pilihan di atas kalau kondisinya berubah.</p>
+        <p class="note" id="fedNote"><b>Kondisi per 21 Des 2026:</b> Bitcoin gagal bertahan di atas US$47 ribu dan kembali di bawah US$46 ribu. Ini minggu turun ke-10 dari 11 minggu terakhir, dan sepanjang 2026 BTC turun sekitar 48%. Fear &amp; Greed 14 (sangat takut). Dana ETF Bitcoin AS keluar US$902 juta pada 14–18 Des, meski Jumat sempat masuk sedikit. Pasar memperkirakan sekitar 80% The Fed naik lagi pada 27 Jan. Serangan ke kapal tanker di Timur Tengah menaikkan harga minyak, dan muncul kekhawatiran keamanan kripto dari riset komputasi kuantum. Minggu ini: data PCE AS (23 Des, 20.30 WIB) dan jatuh tempo opsi BTC sekitar US$12,6 miliar (25 Des). Ubah pilihan di atas kalau kondisinya berubah.</p>
       </details>
       <div class="ev">
         <h3>Event ekonomi terdekat</h3>
@@ -565,7 +565,7 @@ $("tFilt").value=store.get("tFilt")||"ema50";
 $("fed").value=store.get("fed")||"naik";
 $("pol").value=store.get("pol")||"tenang";
 /* default kondisi terbaru; pilihan lama di HP dipakai lagi hanya bila dibuat setelah pembaruan ini */
-if(store.get("macroV")!=="2026-12-19"){store.set("macroV","2026-12-19");store.set("fed","naik");$("fed").value="naik";store.set("bi","naik");store.set("boj","naik")}
+if(store.get("macroV")!=="2026-12-21"){store.set("macroV","2026-12-21");store.set("fed","naik");$("fed").value="naik";store.set("bi","naik");store.set("boj","naik");store.set("pol","isu");$("pol").value="isu"}
 $("bi").value=store.get("bi")||"naik";$("boj").value=store.get("boj")||"naik";
 /* jumlah koin lebih banyak: naikkan nilai lama yang masih bawaan */
 if(store.get("cfgV")!=="2026-12-19"){store.set("cfgV","2026-12-19");if((store.get("maxN")||"100")==="100")store.set("maxN","150");if((store.get("labN")||"60")==="60")store.set("labN","100");$("maxN").value=store.get("maxN")}
