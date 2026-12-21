@@ -545,6 +545,34 @@ def f_ok(r, flt):
     return True
 
 
+GOLD = {"XAUT", "PAXG", "USD1", "FDUSD", "TUSD", "USDP", "USDC", "USDT", "DAI", "EURI", "AEUR", "BFUSD", "XUSD", "RLUSD", "USDE"}
+
+
+def danger(coin, d, min_liq):
+    """label bahaya, sama dengan web scanner: (level, [alasan])"""
+    if not d:
+        return None
+    b, n = d[-1], len(d) - 1
+    hi, md = [], []
+    c24 = (b["c"] / d[n - 1]["c"] - 1) * 100 if n >= 1 else None
+    c3 = (b["c"] / d[n - 3]["c"] - 1) * 100 if n >= 3 else None
+    ml = max(min_liq, 1e6)
+    if coin in GOLD: hi.append("token emas/stablecoin")
+    if c24 is not None and c24 >= 30: hi.append(f"melonjak {c24:.0f}% sehari (rawan pump & dump)")
+    elif c3 is not None and c3 >= 50: hi.append(f"melonjak {c3:.0f}% dalam 3 hari")
+    if c24 is not None and c24 <= -25: hi.append(f"jatuh {abs(c24):.0f}% sehari")
+    if b.get("liq") is not None and b["liq"] < ml: hi.append(f"sepi (volume ${b['liq'] / 1e6:.2f} jt)")
+    atr = b.get("atr") or 0
+    abv = (b["c"] / b["e20"] - 1) * 100 if b.get("e20") else 0
+    if (atr and (b["c"] - b["e20"]) / atr > 4) or abv > 60: md.append(f"{abv:.0f}% di atas EMA20 (rawan koreksi)")
+    if atr and atr / b["c"] * 100 > 15: md.append(f"sangat liar (gerak harian {atr / b['c'] * 100:.0f}%)")
+    if len(d) < 120: md.append(f"koin baru ({len(d)} hari)")
+    if not coin.isascii() or not coin.isalnum(): md.append("nama tidak umum (sering koin meme)")
+    if not hi and not md:
+        return None
+    return ("BERBAHAYA" if hi else "HATI-HATI", hi + md)
+
+
 def t_sim(d, min_liq, fee, flt="off"):
     tr, i, cost, state = [], 210, 2 * fee * 100, dict(type="NONE")
     sig = lambda k: d[k]["c"] > d[k]["hh55"] and (d[k]["liq"] is None or d[k]["liq"] >= min_liq) and f_ok(d[k], flt)  # noqa: E731
@@ -614,7 +642,8 @@ def main_trend():
             if st["type"] == "BUY":
                 lk = raw[-1]
                 st["en"] = lk["o"] if lk["ct"] >= time.time() * 1000 else lk["c"]; st["sl"] = st["en"] - 2 * L["atr"]
-            recs.append(dict(coin=coin, st=st, e20=L["e20"], atr=L["atr"], liq=L["liq"] or 0, cs=lab_stats(tr)))
+            recs.append(dict(coin=coin, st=st, e20=L["e20"], atr=L["atr"], liq=L["liq"] or 0, cs=lab_stats(tr),
+                             dz=danger(coin, d, min_liq)))
         except Exception as e:  # noqa: BLE001
             print(f"  {coin}: {e}")
         time.sleep(0.1)
@@ -663,7 +692,9 @@ def main_trend():
             marg = f", margin ~{rp(modal * risk_p / slp / L / rate, rate)}" if modal and rate and slp > 0 else ""
             fut = ("  FUTURES: DITAHAN (fase lemah). Ambil di spot saja." if weak else
                    f"  FUTURES: LONG {L}x isolated (maks {safe}x{', dibatasi karena keunggulan tipis' if thin else ''}){marg}, likuidasi ~{rp(liq, rate)} | SL & TP sama dengan spot")
-            lines.append(f"{r['coin']}\n  SPOT: beli ~{rp(s['en'], rate)} | CL {rp(s['sl'], rate)} ({-slp * 100:.1f}%) | jual bila harian tutup < EMA20 (kini {rp(r['e20'], rate)}){size}\n" + fut)
+            dz = r.get("dz")
+            warn = f"  !! {dz[0]}: {'; '.join(dz[1])}" + (" -> sebaiknya dilewati\n" if dz[0] == "BERBAHAYA" else " -> pakai ukuran lebih kecil\n") if dz else ""
+            lines.append(f"{r['coin']}\n" + warn + f"  SPOT: beli ~{rp(s['en'], rate)} | CL {rp(s['sl'], rate)} ({-slp * 100:.1f}%) | jual bila harian tutup < EMA20 (kini {rp(r['e20'], rate)}){size}\n" + fut)
         more = f"\n+{len(buys) - 8} koin lain, lihat web scanner." if len(buys) > 8 else ""
         notify(topic, f"{'BUY' if weak else 'BUY / LONG'} hari ini: {', '.join(r['coin'] for r in buys[:5])}",
                "\n".join(lines) + more + f"\n\nStrategi lolos uji ({A['n']} trade, rata-rata {A['avg']:+.2f}%/trade). {stamp}\n{mline}\n{phase}\n"

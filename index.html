@@ -167,6 +167,19 @@ select:focus,input:focus,textarea:focus{border-color:var(--ac)}
 .cdk span{font-size:11px;font-weight:600;border-radius:7px;padding:3px 7px;background:var(--upbg);color:var(--up)}
 .cdn{grid-column:1/-1;margin:0 2px;font-size:12px;color:var(--mute);line-height:1.5}
 </style>
+<style>
+/* ===== v23: label bahaya ===== */
+.dg{margin:10px 0 2px;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+.dg.hi{background:#3a1218;border:1px solid #f0475a66;color:#ffd5da}
+.dg.md{background:#33260b;border:1px solid #f5a52455;color:#ffe7bd}
+.dg b{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:3px}
+.dg ul{margin:0;padding-left:18px}.dg li{margin:1px 0}
+.dgb{font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;letter-spacing:.02em;white-space:nowrap}
+.dgb.hi{background:#f0475a;color:#fff}.dgb.md{background:#f5a524;color:#1a1100}
+.hc i.D{left:6px;right:auto;background:#f0475a;color:#fff}
+.hc i.DM{left:6px;right:auto;background:#f5a524;color:#1a1100}
+.rdr.dz b{color:var(--mute)}
+</style>
 <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
 <div class="wrap">
   <section class="pulse" id="pulse" data-view="sinyal">
@@ -1287,7 +1300,7 @@ function trendCard(r){
     lines=[["tp",r.hh55,"BREAKOUT"]];
   }else{
     badge='<span class="badge b-NONE">TUNGGU</span>';
-    head=`<div class="st mid">Belum ada sinyal. BUY muncul bila harian tutup di atas ${fmt(r.hh55)} (${pct(r.hh55,px)>=0?"+":""}${pct(r.hh55,px).toFixed(1)}% dari sekarang).</div>`;
+    {const dd=pct(r.hh55,px);head=`<div class="st mid">Belum ada sinyal. BUY muncul bila harian tutup di atas ${fmt(r.hh55)} (${dd>=0?`harga perlu naik ${dd.toFixed(1)}% lagi`:`harga sekarang sudah ${pct(px,r.hh55).toFixed(1)}% di atas level; tunggu candle tutup 07:00 WIB`}).</div>`}
     rows=[["Level breakout",fmt(r.hh55),`${pct(r.hh55,px).toFixed(1)}%`],["EMA20",fmt(r.e20),""],["ATR harian",fmt(r.atr),`${(r.atr/px*100).toFixed(1)}%`],["Likuiditas 24j",r.liq?"$"+(r.liq/1e6).toFixed(1)+" jt":"–",""]];
     lines=[["tp",r.hh55,"BREAKOUT"]];
   }
@@ -1295,7 +1308,7 @@ function trendCard(r){
   <div class="hd"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
   <div class="nm"><h2>${esc(r.coin)} ${badge}</h2><small>${esc(r.coin)}/USDT · ${MODE==="futures"?"Futures · LONG saja":"Trend harian"}</small></div></div>
   <div class="pr"><div class="px n" data-px>${bigPx(px)}</div>${chgHTML(c24)}</div>
-  ${head}${tChart(r,lines)}
+  ${head}${dangerBox(r)}${tChart(r,lines)}
   <div class="lvl">${rows.map(([a,b,c,k])=>`<div><small>${a}</small><b class="${k||""}">${b}</b><em>${c||""}</em></div>`).join("")}</div>
   ${act}
   <div class="ft">${S.n?`<span>Riwayat koin ini: <b>${S.n}</b> trade · win <b>${S.wr.toFixed(0)}%</b></span><span>rata-rata <b class="${S.avg>=0?"up":"dn"}">${sgn(S.avg)}</b></span>`:"<span>Belum ada trade di riwayat koin ini</span>"}</div>
@@ -1310,7 +1323,7 @@ function rowHTML(r){
   else if(s.type==="NONE"){const ds=pct(r.hh55,px);sub=ds<=0?"di atas breakout, tunggu tutup":`+${ds.toFixed(1)}% ke breakout`;m=Math.max(4,100-Math.max(0,ds)*4)}
   else{sub=s.type==="BUY"?"sinyal BUY":"sinyal JUAL";m=100;neg=s.type==="JUAL";bd=`<span class="badge ${s.type==="BUY"?"b-BUY":""}">${s.type}</span>`}
   return`<button class="wr" type="button" data-open="${esc(r.coin)}" id="r-${esc(r.coin)}"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
-  <div class="rn"><b>${esc(r.coin)} ${bd}</b><small>${sub}</small><span class="mtr ${neg?"neg":""}"><i style="width:${m.toFixed(0)}%"></i></span></div>
+  <div class="rn"><b>${esc(r.coin)} ${bd}${dgBadge(r)}</b><small>${sub}</small><span class="mtr ${neg?"neg":""}"><i style="width:${m.toFixed(0)}%"></i></span></div>
   ${spark(r)}<div class="rp"><b data-rpx>${fmt(px)}</b>${chgHTML(c24)}</div></button>`;
 }
 function sortRows(a){
@@ -1694,7 +1707,7 @@ function card(r){
   <div class="hd"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
     <div class="nm"><h2>${esc(r.coin)} <span class="badge b-${r.sig}">${lab}</span>${isStrong(r)?' <span class="badge b-STR">TERKUAT</span>':""}</h2><small>${esc(r.coin)}/USDT · ${tfLab()}${r.day!=null?` · harian ${r.day}`:""}</small></div>${ring(r.score,r.sig)}</div>
   <div class="pr"><div class="px n" data-px>${bigPx(px)}</div>${chgHTML(c24)}</div>
-  <div class="st ${cls}" data-st>${txt}</div>
+  <div class="st ${cls}" data-st>${txt}</div>${dangerBox(r)}
   ${chart(r)}
   <div class="lvl">
     <div><small>Entry</small><b>${fmt(v.en)}</b><em>${fmt(v.lo)}–${fmt(v.hi)}</em></div>
@@ -1856,16 +1869,17 @@ document.querySelectorAll("#lv button").forEach(b=>{b.classList.toggle("on",b.da
 function heatCol(c){if(c==null)return"#1b2430";const k=Math.min(1,Math.abs(c)/8),a=.25+k*.75;return c>=0?`rgba(16,${Math.round(120+70*k)},${Math.round(80+20*k)},${a.toFixed(2)})`:`rgba(${Math.round(150+60*k)},${Math.round(35+10*k)},${Math.round(50)},${a.toFixed(2)})`}
 function heatHTML(list){
   const a=list.slice().sort((x,y)=>(y.liq||0)-(x.liq||0));
-  return`<div class="hk"><span>−8%</span><span class="bar"></span><span>+8%</span><span>· ukuran = paling ramai</span></div><div class="hm">${a.map((r,i)=>{const c=live[r.coin]?.chg??r.chg,t=r.st.type;
-    return`<button class="hc ${i<4?"x2":i<12?"w2":""}" type="button" data-open="${esc(r.coin)}" style="background:${heatCol(c)}">${t==="BUY"?'<i class="B">BUY</i>':t==="HOLD"?'<i class="T">TAHAN</i>':t==="JUAL"?"<i>JUAL</i>":""}<b>${esc(r.coin)}</b><span>${c==null?"–":(c>=0?"+":"")+c.toFixed(2)+"%"}</span></button>`}).join("")}</div>`;
+  return`<div class="hk"><span>−8%</span><span class="bar"></span><span>+8%</span><span>· ukuran = paling ramai · ⚠ = bahaya</span></div><div class="hm">${a.map((r,i)=>{const c=live[r.coin]?.chg??r.chg,t=r.st.type;
+    return`<button class="hc ${i<4?"x2":i<12?"w2":""}" type="button" data-open="${esc(r.coin)}" style="background:${heatCol(c)}">${(z=>z?`<i class="${z.lv==="hi"?"D":"DM"}">⚠</i>`:"")(danger(r))}${t==="BUY"?'<i class="B">BUY</i>':t==="HOLD"?'<i class="T">TAHAN</i>':t==="JUAL"?"<i>JUAL</i>":""}<b>${esc(r.coin)}</b><span>${c==null?"–":(c>=0?"+":"")+c.toFixed(2)+"%"}</span></button>`}).join("")}</div>`;
 }
 function radarHTML(list){
   const a=list.filter(r=>r.st.type==="NONE"&&Number.isFinite(r.hh55)).map(r=>({r,d:pct(r.hh55,live[r.coin]?.p??r.close)})).sort((x,y)=>x.d-y.d).slice(0,15);
   if(!a.length)return'<div class="empty">Tidak ada koin yang sedang menunggu breakout.</div>';
   const F=tFilt(),blk=F!=="off"&&BTCNOW&&(F==="ema50"?BTCNOW.a50===false:BTCNOW.a200===false);
   return`<div class="rd"><div class="rdh"><span>15 koin paling dekat sinyal BUY</span><span>jarak ke breakout 55 hari</span></div>${a.map(({r,d},i)=>{const w=Math.max(4,Math.min(100,100-Math.max(0,d)*6.5));
-    return`<button class="rdr" type="button" data-open="${esc(r.coin)}"><b>${CANDSET.has(r.coin)?'<span style="color:#ffb020">★</span> ':""}${esc(r.coin)}</b><span class="tr"><i class="${d<=2?"hot":""}" style="width:${w.toFixed(0)}%;animation-delay:${i*40}ms"></i></span><span class="dv ${d<=2?"up":""}">${d<=0?"tembus":"+"+d.toFixed(1)+"%"}</span></button>`}).join("")}</div>
-  <p class="note" style="grid-column:1/-1;margin:2px 2px 0">BUY baru sah kalau candle harian <b>tutup</b> di atas level breakout${blk?", dan saat ini <b class=\"dn\">filter BTC sedang memblok BUY</b>":""}. Ketuk koin untuk rencana dan kalkulator posisi.</p>`;
+    const z=danger(r);
+    return`<button class="rdr${z&&z.lv==="hi"?" dz":""}" type="button" data-open="${esc(r.coin)}"><b>${CANDSET.has(r.coin)?'<span style="color:#ffb020">★</span> ':""}${z?`<span style="color:${z.lv==="hi"?"var(--dn)":"var(--wn)"}">⚠</span> `:""}${esc(r.coin)}</b><span class="tr"><i class="${d<=2?"hot":""}" style="width:${w.toFixed(0)}%;animation-delay:${i*40}ms"></i></span><span class="dv ${d<=2?"up":""}">${d<=0?"tembus":"+"+d.toFixed(1)+"%"}</span></button>`}).join("")}</div>
+  <p class="note" style="grid-column:1/-1;margin:2px 2px 0"><span class="dn">⚠ merah</span> = berbahaya (pump, sepi, token emas), <span style="color:var(--wn)">⚠ oranye</span> = hati-hati. Ketuk untuk alasannya. BUY baru sah kalau candle harian <b>tutup</b> di atas level breakout${blk?", dan saat ini <b class=\"dn\">filter BTC sedang memblok BUY</b>":""}. Ketuk koin untuk rencana dan kalkulator posisi.</p>`;
 }
 
 /* ================= TARIK UNTUK SCAN ================= */
@@ -1899,6 +1913,7 @@ function cands(){
   const minL=+$("minLiq").value||0,out=[];
   for(const r of results){
     if(r.st.type!=="NONE"||!r.dAll||r.dAll.length<300||CEXC.test(r.coin)||!Number.isFinite(r.hh55))continue;
+    {const z=danger(r);if(z&&z.lv==="hi")continue}
     const d=r.dAll,n=d.length-1,b=d[n],px=live[r.coin]?.p??b.c,dist=pct(r.hh55,px);
     const slope=d[n-5]?pct(b.e20,d[n-5].e20):0,r3=d[n-3]?pct(px,d[n-3].c):0,ext=(px-b.e20)/(r.atr||Infinity);
     const c20=d[n-20],ret20=c20?pct(px,c20.c):null,b0=BTCS.get(c20?.t),b1=BTCS.get(b.t),bret=b0&&b1?pct(BTCL?.p??b1,b0):null,rs=ret20!=null&&bret!=null?ret20-bret:null;
@@ -1929,6 +1944,34 @@ function candEval(){let L=[];try{L=JSON.parse(store.get("candLog")||"[]")}catch(
   for(const z of L){const r=results.find(x=>x.coin===z.c);if(!r||!r.dAll)continue;const d=r.dAll,k=d.findIndex(b=>b.t===z.t);if(k<0||k+10>=d.length)continue;
     n++;sum+=pct(d[k+10].c,d[k].c);for(let j=k+1;j<=k+10;j++)if(tSig(d,j,minLiq,F)){buy++;break}}
   return n?{n,buy:buy/n*100,ret:sum/n}:null}
+
+
+/* ================= v23: LABEL BAHAYA =================
+   hi (BERBAHAYA): lonjakan ekstrem / jatuh tajam / sepi / token emas-stablecoin
+   md (HATI-HATI): terlalu jauh dari rata-rata / sangat liar / koin baru / nama tidak umum (sering meme) */
+var GOLD=/^(XAUT|PAXG|USD1|FDUSD|TUSD|USDP|USDC|USDT|DAI|EURI|AEUR|BFUSD|XUSD|RLUSD|USDE)$/;
+function danger(r){
+  if(!r)return null;const B=r.dAll||r.d;if(!B||!B.length)return null;
+  const n=B.length-1,b=B[n],px=live[r.coin]?.p??r.close??b.c,c24=live[r.coin]?.chg??r.chg;
+  const nb=r.dAll?1:({"1h":24,"4h":6,"1d":1}[tf]||6),hi=[],md=[];
+  const c3=B[n-3*nb]?pct(px,B[n-3*nb].c):null,minL=Math.max(+$("minLiq").value||0,1e6);
+  if(GOLD.test(r.coin))hi.push("Token emas / stablecoin, bukan koin kripto biasa. Strategi tren tidak cocok.");
+  if(c24!=null&&c24>=30)hi.push(`Melonjak ${c24.toFixed(0)}% dalam 24 jam. Sering pump lalu dijual lagi.`);
+  else if(c3!=null&&c3>=50)hi.push(`Melonjak ${c3.toFixed(0)}% dalam 3 hari. Rawan berbalik turun tajam.`);
+  if(c24!=null&&c24<=-25)hi.push(`Jatuh ${Math.abs(c24).toFixed(0)}% dalam 24 jam. Jangan menangkap pisau jatuh.`);
+  if(r.liq!=null&&r.liq<minL)hi.push(`Sepi: volume 24 jam hanya $${(r.liq/1e6).toFixed(2)} jt (minimal $${(minL/1e6).toFixed(0)} jt). Harga mudah dimainkan, susah jual saat panik.`);
+  const atr=b.atr||r.atr,ext=atr?(px-b.e20)/atr:0,abv=b.e20?pct(px,b.e20):0;
+  if(ext>4||abv>60)md.push(`Terlalu jauh di atas rata-rata (${abv.toFixed(0)}% di atas EMA20). Beli di sini rawan koreksi.`);
+  if(r.dAll&&r.atr&&b.c&&r.atr/b.c*100>15)md.push(`Sangat liar: rata-rata gerak harian ${(r.atr/b.c*100).toFixed(0)}%. Cut loss mudah tersentuh.`);
+  if(r.dAll&&r.dAll.length<120)md.push(`Koin baru: riwayat baru ${r.dAll.length} hari. Data terlalu sedikit untuk dipercaya.`);
+  if(/[^A-Z0-9]/.test(r.coin))md.push("Nama tidak umum (sering koin meme). Pergerakan banyak ditentukan sentimen.");
+  if(!hi.length&&!md.length)return null;
+  return{lv:hi.length?"hi":"md",hi,md,all:[...hi,...md]};
+}
+function dangerBox(r){const z=danger(r);if(!z)return"";
+  const buy=r.st?.type==="BUY"||r.sig==="BUY";
+  return`<div class="dg ${z.lv}"><b><span class="dgb ${z.lv}">${z.lv==="hi"?"BERBAHAYA":"HATI-HATI"}</span>${buy?(z.lv==="hi"?"Sinyal ada, tapi sebaiknya dilewati":"Kalau ambil, pakai ukuran lebih kecil"):(z.lv==="hi"?"Jangan dibeli":"Waspadai sebelum membeli")}</b><ul>${z.all.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`}
+const dgBadge=r=>{const z=danger(r);return z?` <span class="dgb ${z.lv}">${z.lv==="hi"?"BAHAYA":"HATI-HATI"}</span>`:""};
 
 /* ================= JURNAL TRADE MANUAL ================= */
 let MJ=[];try{MJ=JSON.parse(store.get("myj")||"[]")}catch(e){}
