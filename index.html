@@ -183,7 +183,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--ac)}
 <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
 <div class="wrap">
   <section class="pulse" id="pulse" data-view="sinyal">
-    <div class="pz"><div class="lb"><i class="lvd"></i>Bitcoin · denyut pasar</div><div class="bp" id="pBtc">–</div><div class="bs" id="pBtcS">memuat…</div><svg class="bspark" id="pSpk" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="pz"><div class="lb"><i class="lvd"></i><span class="btl" id="btcLogo"></span>Bitcoin · denyut pasar</div><div class="bp" id="pBtc">–</div><div class="bs" id="pBtcS">memuat…</div><svg class="bspark" id="pSpk" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true"></svg></div>
     <div class="rgs" id="pRings"></div>
   </section>
   <div class="tiles" data-view="sinyal">
@@ -1305,7 +1305,7 @@ function trendCard(r){
     lines=[["tp",r.hh55,"BREAKOUT"]];
   }
   return`<article class="c ${s.type==="BUY"&&ok?"BUY":s.type==="NONE"?"":"WATCH"}" id="c-${esc(r.coin)}" data-card="${esc(r.coin)}">
-  <div class="hd"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
+  <div class="hd">${avatar(r.coin)}
   <div class="nm"><h2>${esc(r.coin)} ${badge}</h2><small>${esc(r.coin)}/USDT · ${MODE==="futures"?"Futures · LONG saja":"Trend harian"}</small></div></div>
   <div class="pr"><div class="px n" data-px>${bigPx(px)}</div>${chgHTML(c24)}</div>
   ${head}${dangerBox(r)}${tChart(r,lines)}
@@ -1322,7 +1322,7 @@ function rowHTML(r){
   if(s.type==="HOLD"){const pl=pct(px,s.en);sub=`TAHAN · ${pl>=0?"+":""}${pl.toFixed(1)}% sejak masuk`;neg=pl<0;m=Math.min(100,Math.abs(pl)*3);bd='<span class="badge b-WATCH">TAHAN</span>'}
   else if(s.type==="NONE"){const ds=pct(r.hh55,px);sub=ds<=0?"di atas breakout, tunggu tutup":`+${ds.toFixed(1)}% ke breakout`;m=Math.max(4,100-Math.max(0,ds)*4)}
   else{sub=s.type==="BUY"?"sinyal BUY":"sinyal JUAL";m=100;neg=s.type==="JUAL";bd=`<span class="badge ${s.type==="BUY"?"b-BUY":""}">${s.type}</span>`}
-  return`<button class="wr" type="button" data-open="${esc(r.coin)}" id="r-${esc(r.coin)}"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
+  return`<button class="wr" type="button" data-open="${esc(r.coin)}" id="r-${esc(r.coin)}">${avatar(r.coin)}
   <div class="rn"><b>${esc(r.coin)} ${bd}${dgBadge(r)}</b><small>${sub}</small><span class="mtr ${neg?"neg":""}"><i style="width:${m.toFixed(0)}%"></i></span></div>
   ${spark(r)}<div class="rp"><b data-rpx>${fmt(px)}</b>${chgHTML(c24)}</div></button>`;
 }
@@ -1704,7 +1704,7 @@ function card(r){
   const lab={BUY:"BUY",WATCH:"PANTAU",NONE:"NETRAL"}[r.sig],c24=live[r.coin]?.chg??r.chg,s=r.st;
   const neg=/lemah|resistance|overbought|terlalu ramai|harga turun/;
   return`<article class="c ${r.sig}" id="c-${esc(r.coin)}">
-  <div class="hd"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div>
+  <div class="hd">${avatar(r.coin)}
     <div class="nm"><h2>${esc(r.coin)} <span class="badge b-${r.sig}">${lab}</span>${isStrong(r)?' <span class="badge b-STR">TERKUAT</span>':""}</h2><small>${esc(r.coin)}/USDT · ${tfLab()}${r.day!=null?` · harian ${r.day}`:""}</small></div>${ring(r.score,r.sig)}</div>
   <div class="pr"><div class="px n" data-px>${bigPx(px)}</div>${chgHTML(c24)}</div>
   <div class="st ${cls}" data-st>${txt}</div>${dangerBox(r)}
@@ -1756,7 +1756,7 @@ function tick(coin,p,o){
 }
 function renderTape(){
   const top=[...results].sort((a,b)=>(b.liq||0)-(a.liq||0)).slice(0,14);
-  $("tape").innerHTML=top.map(r=>{const c=live[r.coin]?.chg??r.chg;return`<div class="tp" id="tp-${esc(r.coin)}"><span>${esc(r.coin)}</span><b>${fmt(live[r.coin]?.p??r.close)}</b><i class="${c>=0?"up":"dn"}" style="font-style:normal">${c==null?"":(c>=0?"+":"")+c.toFixed(2)+"%"}</i></div>`}).join("");
+  $("tape").innerHTML=top.map(r=>{const c=live[r.coin]?.chg??r.chg;return`<div class="tp" id="tp-${esc(r.coin)}">${avatar(r.coin,"tl")}<span>${esc(r.coin)}</span><b>${fmt(live[r.coin]?.p??r.close)}</b><i class="${c>=0?"up":"dn"}" style="font-style:normal">${c==null?"":(c>=0?"+":"")+c.toFixed(2)+"%"}</i></div>`}).join("");
 }
 
 /* ---------- realtime websocket ---------- */
@@ -1870,7 +1870,7 @@ function heatCol(c){if(c==null)return"#1b2430";const k=Math.min(1,Math.abs(c)/8)
 function heatHTML(list){
   const a=list.slice().sort((x,y)=>(y.liq||0)-(x.liq||0));
   return`<div class="hk"><span>−8%</span><span class="bar"></span><span>+8%</span><span>· ukuran = paling ramai · ⚠ = bahaya</span></div><div class="hm">${a.map((r,i)=>{const c=live[r.coin]?.chg??r.chg,t=r.st.type;
-    return`<button class="hc ${i<4?"x2":i<12?"w2":""}" type="button" data-open="${esc(r.coin)}" style="background:${heatCol(c)}">${(z=>z?`<i class="${z.lv==="hi"?"D":"DM"}">⚠</i>`:"")(danger(r))}${t==="BUY"?'<i class="B">BUY</i>':t==="HOLD"?'<i class="T">TAHAN</i>':t==="JUAL"?"<i>JUAL</i>":""}<b>${esc(r.coin)}</b><span>${c==null?"–":(c>=0?"+":"")+c.toFixed(2)+"%"}</span></button>`}).join("")}</div>`;
+    return`<button class="hc ${i<4?"x2":i<12?"w2":""}" type="button" data-open="${esc(r.coin)}" style="--hc:${heatCol(c)}">${(z=>z?`<i class="${z.lv==="hi"?"D":"DM"}" title="${z.lv==="hi"?"Berbahaya":"Hati-hati"}">⚠</i>`:"")(danger(r))}${t==="BUY"?'<i class="B">BUY</i>':t==="HOLD"?'<i class="T">TAHAN</i>':t==="JUAL"?'<i class="J">JUAL</i>':""}<div class="hn">${avatar(r.coin,"hl")}<b>${esc(r.coin)}</b></div><span>${c==null?"–":(c>=0?"+":"")+c.toFixed(2)+"%"}</span></button>`}).join("")}</div>`;
 }
 function radarHTML(list){
   const a=list.filter(r=>r.st.type==="NONE"&&Number.isFinite(r.hh55)).map(r=>({r,d:pct(r.hh55,live[r.coin]?.p??r.close)})).sort((x,y)=>x.d-y.d).slice(0,15);
@@ -1931,7 +1931,7 @@ function candHTML(C){
   const foot=`<p class="cdn"><b>Ini daftar pantau, bukan sinyal BUY.</b> Koin di sini lolos 5 syarat: dekat breakout (≤ 5%), tren rapi di atas EMA20 yang naik, belum terlalu panas, lebih kuat dari BTC dalam 20 hari, dan ramai. Logika ini <b>belum teruji</b> seperti strategi utama; beli tetap menunggu sinyal BUY${blk?' (saat ini <span class="dn">filter BTC memblok BUY</span>)':""}. ${ev?`Riwayat kandidat: <b>${ev.n}</b> tercatat, <b>${ev.buy.toFixed(0)}%</b> menjadi sinyal BUY dalam 10 hari, harga rata-rata <b class="${ev.ret>=0?"up":"dn"}">${sgn(ev.ret)}</b> setelah 10 hari${ev.n<30?" (belum cukup untuk menilai)":""}.`:"Riwayat kandidat mulai dicatat hari ini untuk menguji logika ini."}</p>`;
   if(!C.length)return`<div class="empty" style="grid-column:1/-1">Belum ada koin yang memenuhi kelima syarat. Ini wajar saat pasar sedang lemah.</div>`+foot;
   return`<div class="cd">${C.map(x=>{const r=x.r,w=Math.max(6,100-Math.max(0,x.dist)*18);
-    return`<button class="cdc" type="button" data-open="${esc(r.coin)}"><div class="cdt"><div class="av" style="background:hsl(${hue(r.coin)} 55% 38%)">${esc(r.coin.slice(0,3))}</div><div><b>${esc(r.coin)}</b><small>${x.dist<=0?"di atas level, tunggu tutup":`+${x.dist.toFixed(1)}% lagi ke breakout`}</small></div><div class="sc">${x.score}<small>skor pantau</small></div></div>
+    return`<button class="cdc" type="button" data-open="${esc(r.coin)}"><div class="cdt">${avatar(r.coin)}<div><b>${esc(r.coin)}</b><small>${x.dist<=0?"di atas level, tunggu tutup":`+${x.dist.toFixed(1)}% lagi ke breakout`}</small></div><div class="sc">${x.score}<small>skor pantau</small></div></div>
     <div class="cdb"><i style="width:${w.toFixed(0)}%"></i></div>
     <div class="cdk"><span>✓ dekat breakout</span><span>✓ tren rapi</span><span>✓ belum panas</span><span>✓ ${x.rs>=0?"+":""}${x.rs.toFixed(1)}% vs BTC</span><span>✓ ramai</span></div></button>`}).join("")}</div>`+foot;
 }
@@ -1972,6 +1972,30 @@ function dangerBox(r){const z=danger(r);if(!z)return"";
   const buy=r.st?.type==="BUY"||r.sig==="BUY";
   return`<div class="dg ${z.lv}"><b><span class="dgb ${z.lv}">${z.lv==="hi"?"BERBAHAYA":"HATI-HATI"}</span>${buy?(z.lv==="hi"?"Sinyal ada, tapi sebaiknya dilewati":"Kalau ambil, pakai ukuran lebih kecil"):(z.lv==="hi"?"Jangan dibeli":"Waspadai sebelum membeli")}</b><ul>${z.all.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>`}
 const dgBadge=r=>{const z=danger(r);return z?` <span class="dgb ${z.lv}">${z.lv==="hi"?"BAHAYA":"HATI-HATI"}</span>`:""};
+
+
+/* ================= v24: LOGO KOIN ================= */
+var LOGOK;
+function LOGO(c){return[`https://bin.bnbstatic.com/static/assets/logos/${c}.png`,`https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color/${c.toLowerCase()}.svg`,`https://assets.coincap.io/assets/icons/${c.toLowerCase()}@2x.png`]}
+function avatar(c,cls){cls=cls||"av";LOGOK=LOGOK||new Map();const k=LOGOK.has(c)?LOGOK.get(c):0,ok=/^[A-Z0-9]{2,12}$/.test(c)&&k>=0;
+  return`<div class="${cls}${k>0||LOGOK.get(c+"!")?" hasimg":""}" style="background:hsl(${hue(c)} 55% 38%)"><span>${esc(c.slice(0,3))}</span>${ok?`<img src="${LOGO(c)[k]}" data-c="${esc(c)}" data-k="${k}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="logoErr(this)" onload="logoOk(this)">`:""}</div>`}
+window.logoErr=i=>{LOGOK=LOGOK||new Map();const c=i.dataset.c,k=+i.dataset.k+1;if(k<3){i.dataset.k=k;LOGOK.set(c,k);i.src=LOGO(c)[k]}else{LOGOK.set(c,-1);i.remove()}};
+window.logoOk=i=>{LOGOK=LOGOK||new Map();LOGOK.set(i.dataset.c,+i.dataset.k);LOGOK.set(i.dataset.c+"!",1);i.parentNode&&i.parentNode.classList.add("hasimg")};
+setTimeout(()=>{const e=$("btcLogo");if(e)e.innerHTML=avatar("BTC","tl")},50);
+
+/* ================= v24: INTERAKSI ================= */
+/* sorotan cahaya yang mengikuti jari / kursor di panel */
+const GLOW=".c,.tile,.pn,.cdc,.pulse,.calc,.wl,.rd,.hc";
+addEventListener("pointermove",e=>{const el=e.target.closest&&e.target.closest(GLOW);if(!el)return;const R=el.getBoundingClientRect();el.style.setProperty("--mx",(e.clientX-R.left)+"px");el.style.setProperty("--my",(e.clientY-R.top)+"px")},{passive:true});
+/* efek riak saat tombol ditekan + getar halus (Android) */
+addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("button,.tile,.wr,.rdr,.hc,.cdc");if(!b)return;
+  const R=b.getBoundingClientRect(),d=Math.max(R.width,R.height)*1.4,s=document.createElement("span");s.className="rip";
+  s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-R.left-d/2}px;top:${e.clientY-R.top-d/2}px`;
+  if(getComputedStyle(b).position==="static")b.style.position="relative";b.style.overflow=b.style.overflow||"hidden";b.appendChild(s);setTimeout(()=>s.remove(),600);
+  try{navigator.vibrate&&navigator.vibrate(6)}catch(_){} },{passive:true});
+/* kemunculan bertahap saat konten masuk layar */
+const IO="IntersectionObserver"in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");IO.unobserve(x.target)}}),{rootMargin:"0px 0px -6% 0px"}):null;
+new MutationObserver(()=>{if(!IO)return;document.querySelectorAll(".c:not(.rv0),.cdc:not(.rv0),.wr:not(.rv0),.rdr:not(.rv0)").forEach((el,i)=>{el.classList.add("rv0");IO.observe(el)})}).observe(document.body,{childList:true,subtree:true});
 
 /* ================= JURNAL TRADE MANUAL ================= */
 let MJ=[];try{MJ=JSON.parse(store.get("myj")||"[]")}catch(e){}
@@ -2109,5 +2133,88 @@ $("conn").textContent="Siap";
 scan();
 }
 </script>
+<style>
+/* ======================= v24: TEMA FUTURISTIK ======================= */
+:root{--bg:#03060c;--pn:#0b111bcc;--pn2:#111a28d9;--pn3:#182335;--ln:#7aa2ff1c;--ln2:#7aa2ff33;--ink:#eef4ff;--mute:#8d9bb3;--dim:#5f6c84;--up:#1ee3a0;--dn:#ff4d6d;--ac:#3fb8ff;--ac2:#8b6bff;--wn:#ffb020;--upbg:#1ee3a01f;--dnbg:#ff4d6d1f;--acbg:#3fb8ff1f;--wnbg:#ffb0201f;--r:18px}
+body{background:var(--bg)}
+/* latar: aurora bergerak + grid perspektif */
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;
+  background:radial-gradient(40% 35% at 20% 15%,#1b4dff2e,transparent 70%),radial-gradient(35% 30% at 85% 20%,#8b5cf62a,transparent 70%),radial-gradient(40% 35% at 60% 90%,#00e0a01c,transparent 70%);
+  filter:blur(20px);animation:aur 22s ease-in-out infinite alternate}
+@keyframes aur{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-4%,3%,0) rotate(8deg)}100%{transform:translate3d(3%,-2%,0) rotate(-6deg)}}
+body::after{content:"";position:fixed;left:-50%;right:-50%;bottom:-10%;height:60vh;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(#3fb8ff14 1px,transparent 1px),linear-gradient(90deg,#3fb8ff14 1px,transparent 1px);background-size:46px 46px;
+  transform:perspective(500px) rotateX(62deg);transform-origin:bottom;-webkit-mask-image:linear-gradient(to top,#000 10%,transparent 85%);mask-image:linear-gradient(to top,#000 10%,transparent 85%);animation:grd 6s linear infinite}
+@keyframes grd{to{background-position:0 46px,0 0}}
+/* panel kaca dengan garis neon tipis + sorotan cahaya */
+.c,.pn,.tiles,.wl,.rd,.calc,.cdc,.pulse{background:radial-gradient(420px circle at var(--mx,-999px) var(--my,-999px),#3fb8ff14,transparent 45%),linear-gradient(180deg,#142034d9,#0a101acc)!important;
+  backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border:1px solid var(--ln2)!important;
+  box-shadow:inset 0 1px 0 #ffffff12,0 0 0 1px #00000040,0 24px 48px -24px #000c!important}
+.c,.pn,.wl,.rd,.calc,.cdc{border-radius:var(--r)!important}
+.c::before,.pn::before,.pulse::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
+  background:linear-gradient(135deg,#3fb8ff66,transparent 30%,transparent 70%,#8b6bff55);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7}
+.pn{position:relative}
+.c.BUY{background:radial-gradient(420px circle at var(--mx,-999px) var(--my,-999px),#1ee3a01c,transparent 45%),linear-gradient(180deg,#0f2a24e6,#0a101acc) padding-box,conic-gradient(from var(--ang),#1ee3a0,#3fb8ff 25%,#1ee3a033 50%,#8b6bff 75%,#1ee3a0) border-box!important;border:1px solid transparent!important;box-shadow:0 0 30px -8px #1ee3a066,0 24px 48px -24px #000c!important}
+/* header */
+.top{background:#03060ccc!important;border-bottom:1px solid var(--ln2)!important}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#3fb8ff,#8b6bff,transparent);opacity:.7;animation:hl 6s linear infinite;background-size:200% 100%}
+@keyframes hl{to{background-position:-200% 0}}
+.mark{background:conic-gradient(from var(--ang),#3fb8ff,#8b6bff,#1ee3a0,#3fb8ff)!important;animation:rot 6s linear infinite;box-shadow:0 0 24px #3fb8ff66,inset 0 1px 0 #fff6!important}
+.brand b{background:linear-gradient(90deg,#fff,#9fdcff 60%,#b9a6ff);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:17px!important;letter-spacing:-.02em}
+.live{background:#0b1a2a!important;border-color:#3fb8ff55!important;box-shadow:0 0 16px -4px #3fb8ff88}
+.tp{align-items:center!important}
+.tl{width:16px;height:16px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:inline-grid;place-items:center;font-size:6px;font-weight:800;color:#fff}
+.tl img,.av img,.hl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:50%;opacity:0;transition:opacity .25s}
+.hasimg>img{opacity:1}.hasimg{background:#0b1320!important}.hasimg>span{opacity:0}
+.av{position:relative;overflow:hidden;border-radius:50%!important;box-shadow:0 0 0 1px #ffffff1f,0 0 18px -6px #3fb8ff!important}
+.av.hasimg img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.btl{display:inline-grid}
+/* angka ringkasan neon */
+.tile b{background:linear-gradient(90deg,#fff,#8fe7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tile{border-color:var(--ln2)!important}
+.tiles{position:relative}
+/* tombol utama */
+.go{background:linear-gradient(135deg,#3fb8ff,#6b7bff 55%,#8b6bff)!important;box-shadow:0 8px 24px -8px #3fb8ffaa,inset 0 1px 0 #ffffff55;border-radius:14px!important}
+.seg button.on{background:linear-gradient(180deg,#1d3150,#14223a)!important;box-shadow:inset 0 0 0 1px #3fb8ff66,0 0 14px -6px #3fb8ff!important;color:#fff!important}
+.secT{color:#9fb6d9!important}
+.secT::before{content:"";width:16px;height:2px;border-radius:2px;background:linear-gradient(90deg,#3fb8ff,#8b6bff);box-shadow:0 0 8px #3fb8ff}
+.b-BUY{box-shadow:inset 0 0 0 1px #1ee3a088,0 0 12px -2px #1ee3a088!important}
+/* navigasi bawah */
+@media(max-width:1023px){
+  .nav{background:#050a12e6!important;border-top:1px solid var(--ln2)!important}
+  .nav::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,#3fb8ff88,#8b6bff88,transparent)}
+  .nav button.on{color:#fff!important}
+  .nav button.on .ic{color:#7fd3ff!important;filter:drop-shadow(0 0 6px #3fb8ff)}
+  .nav button.on::after{content:"";position:absolute;top:-6px;left:30%;right:30%;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#3fb8ff,#8b6bff);box-shadow:0 0 12px #3fb8ff}
+}
+/* heatmap: logo + label tidak menutupi nama */
+.hc{background:linear-gradient(160deg,color-mix(in srgb,var(--hc) 100%,#fff 6%),var(--hc))!important;border:1px solid #ffffff14;box-shadow:inset 0 1px 0 #ffffff1f}
+.hn{display:flex;align-items:center;gap:6px;min-width:0}.hc:has(i.D) .hn,.hc:has(i.DM) .hn{padding-right:20px}.hc:not(.x2):not(.w2) .hl{display:none}.hc:not(.x2):not(.w2) .hn b{font-size:12px}
+.hn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl{width:20px;height:20px;border-radius:50%;flex:none;position:relative;overflow:hidden;display:grid;place-items:center;font-size:7px;font-weight:800;color:#fff;box-shadow:0 0 0 1px #ffffff33}
+.hc.x2 .hl{width:30px;height:30px;font-size:9px}
+.hc i{top:auto!important;bottom:6px;right:6px;left:auto!important}
+.hc i.D,.hc i.DM{top:6px!important;bottom:auto!important;right:6px!important;left:auto!important;width:18px;height:18px;padding:0!important;display:grid;place-items:center;border-radius:50%!important;font-size:10px!important}
+.hc i.J{background:#ff4d6d;color:#fff}
+.hc:not(.x2):not(.w2) i.B,.hc:not(.x2):not(.w2) i.T,.hc:not(.x2):not(.w2) i.J{font-size:0!important;width:9px;height:9px;padding:0!important;border-radius:50%!important;box-shadow:0 0 8px currentColor}
+.hc:not(.x2):not(.w2) i.B{background:#1ee3a0;color:#1ee3a0}.hc:not(.x2):not(.w2) i.T{background:#ffb020;color:#ffb020}
+/* riak sentuhan */
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#9fdcff55,#9fdcff00 60%);transform:scale(0);animation:rip .6s ease-out forwards;z-index:5}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+/* muncul bertahap */
+.rv0{opacity:0;transform:translateY(10px)}
+.rv0.in{opacity:1;transform:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+/* garis pemindai di panel denyut */
+.pulse{position:relative}
+.pulse>.pz::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;background:linear-gradient(180deg,transparent,#3fb8ff10 60%,#3fb8ff30 98%,transparent);animation:scn 4.5s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes scn{0%{transform:translateY(-100%)}100%{transform:translateY(260%)}}
+.rdr .tr{background:#0f1a2b!important;box-shadow:inset 0 0 0 1px #3fb8ff1f}
+.rdr .tr i{background:linear-gradient(90deg,#3fb8ff,#8b6bff 60%,#1ee3a0)!important}
+.rdr .tr i.hot{box-shadow:0 0 14px #1ee3a0aa!important}
+input,select,textarea{background:#0a1220!important;border-color:var(--ln2)!important}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#3fb8ff!important;box-shadow:0 0 0 3px #3fb8ff33}
+::selection{background:#3fb8ff55}
+@media (prefers-reduced-motion:reduce){body::before,body::after,.top::after,.pulse>.pz::after{animation:none!important}.rv0{opacity:1;transform:none}}
+</style>
 </body>
 </html>
