@@ -1,0 +1,70 @@
+name: Notifikasi scanner
+
+on:
+  schedule:
+    - cron: "10 0 * * *"                 # SPOT + FUTURES (Trend harian) + jurnal robot + daftar Ajaib: tiap hari 07.10 WIB
+    - cron: "7 0,4,8,12,16,20 * * *"     # SWING 4J (mati kecuali variable SWING_NOTIF = on)
+    - cron: "37 * * * *"                 # PANTAU POSISI ANDA: tiap jam (cut loss tersentuh)
+  workflow_dispatch:
+    inputs:
+      strategi:
+        description: "Robot yang dites"
+        type: choice
+        options: [trend, posisi, swing]
+        default: trend
+      test:
+        description: "Kirim notifikasi tes"
+        type: boolean
+        default: true
+
+# izin menulis file data/ (daftar Ajaib, jurnal robot, status peringatan)
+permissions:
+  contents: write
+
+# jangan jalankan dua robot bersamaan (supaya tidak bentrok saat menyimpan data)
+concurrency:
+  group: robot-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    # Notifikasi swing MATI (strategi swing tidak lolos uji). Variable SWING_NOTIF = on untuk menyalakan.
+    if: ${{ !(github.event.schedule == '7 0,4,8,12,16,20 * * *' && vars.SWING_NOTIF != 'on') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python notifier.py
+        env:
+          STRATEGI: ${{ github.event.schedule == '7 0,4,8,12,16,20 * * *' && 'swing' || (github.event.schedule == '37 * * * *' && 'posisi' || (github.event.inputs.strategi || 'trend')) }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST: ${{ github.event.inputs.test }}
+          MODAL: ${{ vars.MODAL }}
+          RISK_PCT: ${{ vars.RISK_PCT }}
+          LEVERAGE: ${{ vars.LEVERAGE }}
+          FED: ${{ vars.FED }}
+          POL: ${{ vars.POL }}
+          BI: ${{ vars.BI }}
+          BOJ: ${{ vars.BOJ }}
+          TREND_FILTER: ${{ vars.TREND_FILTER }}
+          MAX_COINS: ${{ vars.MAX_COINS }}
+          FEE: ${{ vars.FEE }}
+          MIN_LIQ: ${{ vars.MIN_LIQ }}
+          MAX_POS: ${{ vars.MAX_POS }}
+          SCANNER_URL: ${{ vars.SCANNER_URL }}
+      - name: Simpan data robot
+        if: always()
+        run: |
+          git config user.name "robot-scanner"
+          git config user.email "robot-scanner@users.noreply.github.com"
+          git add data || true
+          if git diff --cached --quiet; then
+            echo "Tidak ada data baru."
+          else
+            git commit -m "data robot $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          fi
