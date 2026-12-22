@@ -22,7 +22,7 @@ Pengaturan (GitHub > Settings > Secrets and variables > Actions):
   Variable BOJ          naik / tahan             (default: naik)
   Variable TREND_FILTER ema50 / ema200 / off     (default: ema50) filter tren BTC
   Variable SWING_NOTIF  on untuk menyalakan notifikasi swing (default: mati)
-  Variable FEE          biaya per transaksi %    (default: 0.2)
+  Variable FEE          biaya per transaksi %    (default: 0.33, biaya Ajaib)
   Variable MIN_LIQ      likuiditas min 24j USD   (default: 1000000)
   Variable MAX_POS      maks. kandidat dikirim   (default: 2)
   Variable SCANNER_URL  link web scanner (dibuka saat notifikasi diketuk)
@@ -385,7 +385,7 @@ def rp(x, rate):
     return "Rp" + f"{v:.4g}".replace(".", ",")
 
 
-def top_coins(n):
+def top_coins(n, allow=None):
     t = get_json("/api/v3/ticker/24hr?type=MINI")
     rows = [(x["symbol"][:-4], float(x["quoteVolume"])) for x in t if x["symbol"].endswith("USDT")]
     bases = {r[0] for r in rows}
@@ -395,9 +395,156 @@ def top_coins(n):
             if b.endswith(s) and len(b) > len(s) and b[:-len(s)] in bases:
                 return True
         return False
-    rows = [r for r in rows if r[0] and r[0] not in STABLE and r[0] not in BADBASE and not lev(r[0]) and r[1] > 0]
+    rows = [r for r in rows if r[0] and r[0] not in STABLE and r[0] not in BADBASE and not lev(r[0]) and r[1] > 0
+            and (allow is None or r[0] in allow)]
     rows.sort(key=lambda r: -r[1])
     return [r[0] for r in rows[:n]]
+
+
+# ===================== DATA ROBOT (disimpan di folder data/ repo) =====================
+import json as _json
+from pathlib import Path as _Path
+DATA = _Path("data")
+
+
+def load_data(name, default):
+    try:
+        return _json.loads((DATA / name).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def save_data(name, obj):
+    DATA.mkdir(exist_ok=True)
+    (DATA / name).write_text(_json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def wib_now():
+    return time.strftime("%d %b %Y %H:%M WIB", time.gmtime(time.time() + 7 * 3600))
+
+
+def ajaib_coins():
+    """daftar koin Ajaib. Disimpan ke data/ajaib_coins.json supaya web scanner bisa memakainya."""
+    url = "https://api.ajaib.co.id/coin/internal/v1/public/exchange-info"
+    try:
+        r = S.get(url, timeout=25, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+                                            "Accept": "application/json", "Origin": "https://ajaib.co.id",
+                                            "Referer": "https://ajaib.co.id/"})
+        d = r.json()
+        if not isinstance(d, list):
+            d = d.get("data") or d.get("symbols") or []
+        coins = sorted({str(x.get("base_asset", "")).upper() for x in d if isinstance(x, dict) and x.get("base_asset")} - STABLE)
+        if len(coins) >= 20:
+            save_data("ajaib_coins.json", {"updated": wib_now(), "source": "api.ajaib.co.id", "coins": coins})
+            print(f"Daftar Ajaib diperbarui: {len(coins)} koin")
+            return set(coins)
+        print(f"Daftar Ajaib kosong/aneh (HTTP {r.status_code})")
+    except Exception as e:  # noqa: BLE001
+        print(f"Daftar Ajaib gagal diambil: {e}")
+    old = load_data("ajaib_coins.json", {})
+    if old.get("coins"):
+        print(f"Pakai daftar Ajaib tersimpan ({len(old['coins'])} koin, {old.get('updated')})")
+        return set(old["coins"])
+    return None
+
+
+def price_now(coins):
+    out = {}
+    try:
+        for x in get_json("/api/v3/ticker/price"):
+            if x["symbol"].endswith("USDT"):
+                out[x["symbol"][:-4]] = float(x["price"])
+    except Exception as e:  # noqa: BLE001
+        print(f"Harga sekarang gagal: {e}")
+    return {c: out[c] for c in coins if c in out}
+
+
+def check_positions(topic, url, rate, daily=False):
+    """cek posisi yang Anda pegang (data/posisi.json dari web scanner): cut loss tersentuh / sinyal JUAL"""
+    if not (DATA / "posisi.json").exists():  # buat file kosong supaya bisa diisi dari web / GitHub
+        save_data("posisi.json", {"updated": wib_now(), "positions": []})
+    pos = load_data("posisi.json", {}).get("positions", [])
+    if not pos:
+        print("Tidak ada posisi untuk dipantau.")
+        return
+    stt = load_data("state.json", {})
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 7 * 3600))
+    px = price_now({p["coin"] for p in pos})
+    alerts = []
+    for p in pos:
+        c, sl, en = p["coin"], float(p.get("sl") or 0), float(p.get("en") or 0)
+        now = px.get(c)
+        if now is None:
+            continue
+        key = f"{c}|{p.get('t')}|CL"
+        if sl and now <= sl and key not in stt:
+            stt[key] = today
+            alerts.append(("CL", f"{c}: harga {rp(now, rate)} menyentuh CUT LOSS {rp(sl, rate)}"
+                                 + (f" ({(now / en - 1) * 100:+.1f}% dari harga beli)" if en else "") + ". Jual sekarang bila belum terjual otomatis."))
+        if daily:
+            try:
+                d = closed(indicators(klines(c + "USDT", "1d", 120)))
+                if len(d) > 25 and d[-1]["c"] < d[-1]["e20"]:
+                    k2 = f"{c}|{p.get('t')}|EMA|{today}"
+                    if k2 not in stt:
+                        stt[k2] = today
+                        alerts.append(("JUAL", f"{c}: harian tutup {rp(d[-1]['c'], rate)} di bawah EMA20 {rp(d[-1]['e20'], rate)}. Sinyal JUAL untuk posisi Anda"
+                                               + (f" (hasil sekitar {(d[-1]['c'] / en - 1) * 100:+.1f}%)" if en else "") + "."))
+            except Exception as e:  # noqa: BLE001
+                print(f"  cek EMA20 {c} gagal: {e}")
+    save_data("state.json", {k: v for k, v in stt.items() if v >= time.strftime("%Y-%m-%d", time.gmtime(time.time() - 120 * 864e2))})
+    if alerts:
+        cl = [a for a in alerts if a[0] == "CL"]
+        notify(topic, ("CUT LOSS tersentuh: " if cl else "JUAL posisi Anda: ") + ", ".join(a[1].split(":")[0] for a in alerts),
+               "\n".join(a[1] for a in alerts) + f"\n\nDicek {wib_now()} untuk posisi di scanner Anda.", url, priority="urgent" if cl else "high")
+    print(f"Posisi dicek: {len(pos)} koin, {len(alerts)} peringatan")
+
+
+def update_journal(buys_ok, dmap, fee):
+    """jurnal robot: catat sinyal BUY resmi, tutup sesuai aturan strategi"""
+    J = load_data("journal.json", {"trades": []})
+    T = J.get("trades", [])
+    for r in buys_ok:
+        d = dmap.get(r["coin"])
+        if not d:
+            continue
+        t = d[-1]["t"]
+        if any(x["coin"] == r["coin"] and x["t"] == t for x in T):
+            continue
+        T.append(dict(coin=r["coin"], t=t, en=r["st"]["en"], sl=r["st"]["sl"], status="open",
+                      danger=(r.get("dz") or [None])[0]))
+    for x in T:
+        if x["status"] != "open":
+            continue
+        d = dmap.get(x["coin"])
+        if d is None:
+            try:
+                d = closed(indicators(klines(x["coin"] + "USDT", "1d", 300)))
+            except Exception:  # noqa: BLE001
+                continue
+        bars = [b for b in d if b["t"] > x["t"]]
+        for k, b in enumerate(bars):
+            ex = why = None
+            if b["l"] <= x["sl"]:
+                ex, why = min(x["sl"], b["o"]), "cut loss"
+            elif b["c"] < b["e20"]:
+                ex, why = b["c"], "tutup < EMA20"
+            elif k >= 99:
+                ex, why = b["c"], "100 hari"
+            if ex is not None:
+                x.update(status="closed", exit=ex, why=why, te=b["t"], pnl=round((ex / x["en"] - 1) * 100 - 2 * fee * 100, 2))
+                break
+    J = {"updated": wib_now(), "fee_pct": fee * 100, "trades": T}
+    save_data("journal.json", J)
+    dn = [x for x in T if x["status"] == "closed"]
+    return len(dn), (sum(x["pnl"] for x in dn) / len(dn) if dn else None), sum(x["status"] == "open" for x in T)
+
+
+def main_posisi():
+    topic = env("NTFY_TOPIC", "")
+    if not topic:
+        sys.exit("NTFY_TOPIC belum diisi di GitHub Secrets.")
+    check_positions(topic, env("SCANNER_URL", ""), idr_rate(), daily=False)
 
 
 def notify(topic, title, body, url, priority="high"):
@@ -413,7 +560,7 @@ def main():
     if not topic:
         sys.exit("NTFY_TOPIC belum diisi di GitHub Secrets.")
     test = env("TEST", "false").lower() == "true"
-    fee = float(env("FEE", "0.2")) / 100
+    fee = float(env("FEE", "0.33")) / 100
     min_liq = float(env("MIN_LIQ", "1000000"))
     max_n = max(10, min(300, int(float(env("MAX_COINS", "150")))))
     url = env("SCANNER_URL", "")
@@ -605,7 +752,7 @@ def main_trend():
     if not topic:
         sys.exit("NTFY_TOPIC belum diisi di GitHub Secrets.")
     test = env("TEST", "false").lower() == "true"
-    fee = float(env("FEE", "0.2")) / 100
+    fee = float(env("FEE", "0.33")) / 100
     min_liq = float(env("MIN_LIQ", "1000000"))
     max_n = max(10, min(300, int(float(env("MAX_COINS", "150")))))
     modal = float(env("MODAL", "0") or 0); risk_p = float(env("RISK_PCT", "1")) / 100
@@ -616,7 +763,10 @@ def main_trend():
     except Exception as e:  # noqa: BLE001
         br = {}; print(f"Data BTC untuk filter gagal: {e}")
     url = env("SCANNER_URL", "")
-    coins = top_coins(max_n); rate = idr_rate()
+    aj = ajaib_coins()
+    coins = top_coins(max_n, aj); rate = idr_rate()
+    print(f"Koin dipindai: {len(coins)} ({'daftar Ajaib' if aj else 'teramai Binance, daftar Ajaib belum ada'})")
+    dmap = {}
     try:
         risk, mode, mnotes = macro(klines("BTCUSDT", "1d", 500))
         mline = f"Kondisi makro: {mode.upper()} ({risk}/100) - {'; '.join(mnotes)}"
@@ -634,6 +784,7 @@ def main_trend():
             for r_ in d:
                 r_["b200"], r_["b50"] = br.get(r_["t"], (None, None))
             tr, st = t_sim(d, min_liq, fee, flt)
+            dmap[coin] = d
             for t in tr:
                 t["c"] = coin
             allt += tr
@@ -665,6 +816,16 @@ def main_trend():
     elif not (OOS["avg"] or -1) > 0: why.append("rugi di data baru")
     if not (EX["avg"] or -1) > 0: why.append("bergantung 3 koin")
     ok = not why
+    try:
+        jn, javg, jopen = update_journal([r for r in recs if r["st"]["type"] == "BUY"] if ok else [], dmap, fee)
+        jline = f"Jurnal robot: {jn}/30 trade selesai" + (f", rata-rata {javg:+.2f}%" if javg is not None else "") + f", {jopen} berjalan."
+    except Exception as e:  # noqa: BLE001
+        jline = f"Jurnal robot gagal diperbarui ({e})."
+    print(jline)
+    try:
+        check_positions(topic, env("SCANNER_URL", ""), idr_rate(), daily=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"Cek posisi gagal: {e}")
     # REM OTOMATIS: 50 trade terakhir yang sudah selesai. Rata-rata <= 0 = fase lemah
     done = sorted(allt, key=lambda t: t["te"])
     R50 = lab_stats(done[-50:])
@@ -710,11 +871,12 @@ def main_trend():
         msg = (f"Robot Trend harian berjalan. {len(recs)} koin dipindai.\n"
                f"BUY: {len(buys)} | JUAL: {len(sells)} | posisi berjalan: {sum(r['st']['type'] == 'HOLD' for r in recs)}\n"
                f"Uji kelayakan: {'LOLOS' if ok else 'TIDAK LOLOS (' + ', '.join(why) + ')'}\n"
-               f"Semua data: {A['n']} trade, win {A['wr'] or 0:.0f}%, rata-rata {A['avg'] or 0:+.2f}%/trade.\n{phase}\n{mline}\n"
+               f"Semua data: {A['n']} trade, win {A['wr'] or 0:.0f}%, rata-rata {A['avg'] or 0:+.2f}%/trade.\n{phase}\n{jline}\n{mline}\n"
                + ("BUY ditahan karena strategi sedang tidak lolos uji.\n" if buys and not ok else "") + stamp)
         notify(topic, "Status robot scanner", msg, url, priority="default")
     print(f"Selesai: {len(buys)} BUY, {len(sells)} JUAL, lolos={ok}")
 
 
 if __name__ == "__main__":
-    main_trend() if env("STRATEGI", "trend") == "trend" else main()
+    _s = env("STRATEGI", "trend")
+    main_trend() if _s == "trend" else main_posisi() if _s == "posisi" else main()
