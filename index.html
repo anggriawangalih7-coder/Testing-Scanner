@@ -571,7 +571,7 @@ summary{cursor:pointer;font-size:13px;color:var(--ac);min-height:34px;display:fl
         <label>Jumlah koin teramai yang dipindai<input id="maxN" type="number" inputmode="numeric" min="10" max="300" step="10" value="150"></label>
         <label>Daftar manual, pisahkan koma<textarea id="coins"></textarea></label>
         <label>Kurs manual Rp/USDT (kosongkan = otomatis)<input id="rateMan" type="number" inputmode="decimal" placeholder="mis. 16850"></label>
-        <label>Filter tren BTC untuk Spot &amp; Futures (aktifkan hanya bila lebih baik di Lab)<select id="tFilt"><option value="ema50">BUY hanya saat BTC harian di atas EMA50 (disarankan)</option><option value="ema200">BUY hanya saat BTC harian di atas EMA200</option><option value="off">Mati (tanpa filter)</option></select></label>
+        <label>Filter tren BTC untuk Spot &amp; Futures (aktifkan hanya bila lebih baik di Lab)<select id="tFilt"><option value="ema200">BUY hanya saat BTC harian di atas EMA200 (disarankan, paling stabil di 2 uji)</option><option value="ema50">BUY hanya saat BTC harian di atas EMA50</option><option value="off">Mati (tanpa filter)</option></select></label>
         <label>Likuiditas min. 24 jam (USD)<input id="minLiq" type="number" inputmode="numeric" step="100000" min="0" value="1000000"></label>
         <p class="note" style="margin-top:16px"><b>Khusus mode Futures</b></p>
         <label>Leverage yang dipakai (otomatis diturunkan bila melebihi batas aman)<input id="lev" type="number" inputmode="numeric" min="1" max="10" value="3"></label>
@@ -616,8 +616,8 @@ $("fee").value=store.get("fee")||"0.33";
 $("auto").checked=store.get("auto")!=="0";$("maxPos").value=store.get("maxPos")||"2";
 $("src").value=store.get("src")||"auto";$("maxN").value=store.get("maxN")||"150";$("minLiq").value=store.get("minLiq")||"1000000";
 $("flt").value=store.get("flt")||"act";
-if(store.get("cfgF")!=="ema50-1"){store.set("cfgF","ema50-1");store.set("tFilt","ema50")}
-$("tFilt").value=store.get("tFilt")||"ema50";
+if(store.get("cfgF")!=="ema200-1"){store.set("cfgF","ema200-1");store.set("tFilt","ema200")}
+$("tFilt").value=store.get("tFilt")||"ema200";
 $("fed").value=store.get("fed")||"naik";
 $("pol").value=store.get("pol")||"tenang";
 /* default kondisi terbaru; pilihan lama di HP dipakai lagi hanya bila dibuat setelah pembaruan ini */
@@ -1180,7 +1180,7 @@ async function btcRegime(){
 /* harian: kondisi BTC di tanggal yang sama (tutup bersamaan); 4 jam: kondisi BTC hari sebelumnya yang sudah tutup */
 function tagBtc(d,T,BR){for(const r of d){const k=T==="1d"?r.t:Math.floor(r.t/864e5)*864e5-864e5,v=BR.get(k);r.b200=v?v.a200:null;r.b50=v?v.a50:null}}
 const fOK=(r,F)=>F==="ema200"?r.b200!==false:F==="ema50"?r.b50!==false:true;
-const tFilt=()=>$("tFilt").value||"ema50";
+const tFilt=()=>$("tFilt").value||"ema200";
 try{POS=JSON.parse(store.get("pos")||"[]")}catch(e){}
 TFMS.trend=864e5;
 const savePos=()=>{store.set("pos",JSON.stringify(POS));try{autoSync()}catch(e){}};
